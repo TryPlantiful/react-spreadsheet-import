@@ -191,7 +191,7 @@ Common date-time formats can be viewed [here](https://docs.sheetjs.com/docs/csf/
 ### Other optional props
 
 ```tsx
-  // Allows submitting with errors. Default: true
+  // Allows submitting from review when some rows have validation errors. Default: true
   allowInvalidSubmit?: boolean
   // Translations for each text. See customisation bellow
   translations?: object
@@ -212,6 +212,8 @@ Common date-time formats can be viewed [here](https://docs.sheetjs.com/docs/csf/
   // Limit the review grid to confirmed mapped columns. Default: false
   showOnlyMappedColumnsInReview?: boolean
 ```
+
+Users must map every required destination field before entering review. `allowInvalidSubmit` controls whether they can submit from review when some rows have validation errors.
 
 With `showOnlyMappedColumnsInReview`, the review grid includes every confirmed mapped field, even when all its cells are blank. Users must map at least one column before continuing. If users go back and confirm different mappings, review shows the newly confirmed fields. If the importer starts directly in review without a confirmed mapping, it shows all configured fields. The importer validates against all configured fields and submits the same result shape in either mode.
 

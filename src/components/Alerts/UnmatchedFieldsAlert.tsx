@@ -15,12 +15,11 @@ import { useRsi } from "../../hooks/useRsi"
 interface Props {
   isOpen: boolean
   onClose: () => void
-  onConfirm: () => void
   fields: string[]
 }
 
-export const UnmatchedFieldsAlert = ({ isOpen, onClose, onConfirm, fields }: Props) => {
-  const { allowInvalidSubmit, translations } = useRsi()
+export const UnmatchedFieldsAlert = ({ isOpen, onClose, fields }: Props) => {
+  const { translations } = useRsi()
   const cancelRef = useRef<HTMLButtonElement | null>(null)
 
   return (
@@ -44,11 +43,6 @@ export const UnmatchedFieldsAlert = ({ isOpen, onClose, onConfirm, fields }: Pro
             <Button ref={cancelRef} onClick={onClose} variant="secondary">
               {translations.alerts.unmatchedRequiredFields.cancelButtonTitle}
             </Button>
-            {allowInvalidSubmit && (
-              <Button onClick={onConfirm} ml={3}>
-                {translations.alerts.unmatchedRequiredFields.continueButtonTitle}
-              </Button>
-            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialogOverlay>
