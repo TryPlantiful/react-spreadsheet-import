@@ -138,11 +138,17 @@ test("preserves built-in validation and hook errors on hidden fields", async () 
       allowInvalidSubmit
       fields={fields}
       showOnlyMappedColumnsInReview
-      initialStepState={{ type: StepType.matchColumns, headerValues: ["Name"], data: [["Alex"], ["Lee"]] }}
+      initialStepState={{
+        type: StepType.matchColumns,
+        headerValues: ["Name", "Email"],
+        data: [
+          ["Alex", ""],
+          ["Lee", "lee@example.com"],
+        ],
+      }}
       rowHook={(row, addError) => {
         if (row.name === "Lee") {
           addError("phone", { level: "error", message: "A phone number is required for Lee" })
-          return { ...row, email: "lee@example.com" }
         }
         return row
       }}
@@ -151,9 +157,8 @@ test("preserves built-in validation and hook errors on hidden fields", async () 
   )
 
   await userEvent.click(screen.getByRole("button", { name: "Next" }))
-  await userEvent.click(await screen.findByRole("button", { name: "Continue" }))
   expect(await screen.findByRole("columnheader", { name: "Name" })).toBeInTheDocument()
-  expect(screen.queryByRole("columnheader", { name: "Email" })).not.toBeInTheDocument()
+  expect(screen.getByRole("columnheader", { name: "Email" })).toBeInTheDocument()
   expect(screen.queryByRole("columnheader", { name: "Phone" })).not.toBeInTheDocument()
 
   await userEvent.click(screen.getByRole("button", { name: "Confirm" }))

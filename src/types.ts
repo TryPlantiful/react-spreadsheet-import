@@ -23,7 +23,7 @@ export type RsiProps<T extends string> = {
   tableHook?: TableHook<T>
   // Function called after user finishes the flow. You can return a promise that will be awaited.
   onSubmit: (data: Result<T>, file: File) => void | Promise<any>
-  // Allows submitting with errors. Default: true
+  // Allows submitting from review when some rows have validation errors. Default: true
   allowInvalidSubmit?: boolean
   // Enable navigation in stepper component and show back button. Default: false
   isNavigationEnabled?: boolean

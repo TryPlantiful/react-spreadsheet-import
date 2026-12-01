@@ -689,8 +689,8 @@ describe("Match Columns general tests", () => {
     expect(screen.queryByText(translations.matchColumnsStep.ignoredColumnText)).toBeInTheDocument()
   })
 
-  test("Required unselected fields show warning alert on submit", async () => {
-    const header = ["Something random", "Phone", "Email"]
+  test.each([false, true])("blocks unmatched required fields when mapped-only review is %s", async (mappedOnly) => {
+    const header = ["Something random", "mobile", "Email"]
     const data = [
       ["John", "123", "j@j.com"],
       ["Dane", "333", "dane@bane.com"],
@@ -712,11 +712,20 @@ describe("Match Columns general tests", () => {
           },
         ],
       },
+      fields[1],
     ] as const
 
     const onContinue = jest.fn()
     render(
-      <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, fields: requiredFields }}>
+      <Providers
+        theme={defaultTheme}
+        rsiValues={{
+          ...mockRsiValues,
+          allowInvalidSubmit: true,
+          fields: requiredFields,
+          showOnlyMappedColumnsInReview: mappedOnly,
+        }}
+      >
         <ModalWrapper isOpen={true} onClose={() => {}}>
           <MatchColumnsStep headerValues={header} data={data} onContinue={onContinue} />
         </ModalWrapper>
@@ -732,14 +741,16 @@ describe("Match Columns general tests", () => {
     expect(onContinue).not.toBeCalled()
     expect(screen.queryByText(translations.alerts.unmatchedRequiredFields.bodyText)).toBeInTheDocument()
 
-    const continueButton = screen.getByRole("button", {
-      name: "Continue",
-    })
+    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument()
 
-    await userEvent.click(continueButton)
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await selectEvent.select(screen.getByLabelText(header[0]), "Name", {
+      container: () => document.getElementById(SELECT_DROPDOWN_ID)!,
+    })
+    await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalledTimes(1)
     })
   })
 

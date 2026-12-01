@@ -68,9 +68,10 @@ export const translations = {
     },
     unmatchedRequiredFields: {
       headerTitle: "Not all columns matched",
-      bodyText: "There are required columns that are not matched or ignored. Do you want to continue?",
+      bodyText: "Map the required columns below to continue.",
       listTitle: "Columns not matched:",
       cancelButtonTitle: "Cancel",
+      // Retained for compatibility with existing translation overrides.
       continueButtonTitle: "Continue",
     },
     toast: {

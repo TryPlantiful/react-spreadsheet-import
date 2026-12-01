@@ -144,14 +144,7 @@ export const MatchColumnsStep = <T extends string>({
   )
   const unmatchedRequiredFields = useMemo(() => findUnmatchedRequiredFields(fields, columns), [fields, columns])
 
-  const confirmMapping = async () => {
-    setShowUnmatchedFieldsAlert(false)
-    setIsLoading(true)
-    await onContinue(normalizeTableData(columns, data, fields), data, columns)
-    setIsLoading(false)
-  }
-
-  const handleNext = () => {
+  const handleNext = async () => {
     if (isMissingColumnMapping) {
       setShowNoColumnsMatchedWarning(true)
       return
@@ -162,7 +155,9 @@ export const MatchColumnsStep = <T extends string>({
       return
     }
 
-    void confirmMapping()
+    setIsLoading(true)
+    await onContinue(normalizeTableData(columns, data, fields), data, columns)
+    setIsLoading(false)
   }
 
   useEffect(
@@ -181,7 +176,6 @@ export const MatchColumnsStep = <T extends string>({
         isOpen={showUnmatchedFieldsAlert}
         onClose={() => setShowUnmatchedFieldsAlert(false)}
         fields={unmatchedRequiredFields}
-        onConfirm={confirmMapping}
       />
       <ColumnGrid
         columns={columns}
