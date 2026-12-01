@@ -209,7 +209,11 @@ Common date-time formats can be viewed [here](https://docs.sheetjs.com/docs/csf/
   autoMapDistance?: number
   // Enable navigation in stepper component and show back button. Default: false
   isNavigationEnabled?: boolean
+  // Limit the review grid to confirmed mapped columns. Default: false
+  showOnlyMappedColumnsInReview?: boolean
 ```
+
+With `showOnlyMappedColumnsInReview`, the review grid includes every confirmed mapped field, even when all its cells are blank. Users must map at least one column before continuing. If users go back and confirm different mappings, review shows the newly confirmed fields. If the importer starts directly in review without a confirmed mapping, it shows all configured fields. The importer validates against all configured fields and submits the same result shape in either mode.
 
 ## Customisation
 

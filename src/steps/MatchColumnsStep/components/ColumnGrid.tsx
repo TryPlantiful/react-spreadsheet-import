@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Column, Columns } from "../MatchColumnsStep"
-import { Box, Flex, Heading, ModalBody, Text, useStyleConfig } from "@chakra-ui/react"
+import { Alert, AlertIcon, Box, Flex, Heading, ModalBody, Text, useStyleConfig } from "@chakra-ui/react"
 import { FadingWrapper } from "../../../components/FadingWrapper"
 import { ContinueButton } from "../../../components/ContinueButton"
 import { useRsi } from "../../../hooks/useRsi"
@@ -8,6 +8,7 @@ import type { themeOverrides } from "../../../theme"
 
 type ColumnGridProps<T extends string> = {
   columns: Columns<T>
+  warning?: string
   userColumn: (column: Column<T>) => React.ReactNode
   templateColumn: (column: Column<T>) => React.ReactNode
   onContinue: (val: Record<string, string>[]) => void
@@ -19,6 +20,7 @@ export type Styles = (typeof themeOverrides)["components"]["MatchColumnsStep"]["
 
 export const ColumnGrid = <T extends string>({
   columns,
+  warning,
   userColumn,
   templateColumn,
   onContinue,
@@ -32,6 +34,12 @@ export const ColumnGrid = <T extends string>({
     <>
       <ModalBody flexDir="column" p={8} overflow="auto">
         <Heading sx={styles.heading}>{translations.matchColumnsStep.title}</Heading>
+        {warning && (
+          <Alert status="warning" mb={4}>
+            <AlertIcon />
+            {warning}
+          </Alert>
+        )}
         <Flex
           flex={1}
           display="grid"

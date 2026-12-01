@@ -71,13 +71,16 @@ export const MatchColumnsStep = <T extends string>({
 }: MatchColumnsProps<T>) => {
   const toast = useToast()
   const dataExample = data.slice(0, 2)
-  const { fields, autoMapHeaders, autoMapSelectValues, autoMapDistance, translations } = useRsi<T>()
+  const { fields, autoMapHeaders, autoMapSelectValues, autoMapDistance, showOnlyMappedColumnsInReview, translations } =
+    useRsi<T>()
   const [isLoading, setIsLoading] = useState(false)
   const [columns, setColumns] = useState<Columns<T>>(
     // Do not remove spread, it indexes empty array elements, otherwise map() skips over them
     ([...headerValues] as string[]).map((value, index) => ({ type: ColumnType.empty, index, header: value ?? "" })),
   )
   const [showUnmatchedFieldsAlert, setShowUnmatchedFieldsAlert] = useState(false)
+  const [showNoColumnsMatchedWarning, setShowNoColumnsMatchedWarning] = useState(false)
+  const needsMappedColumn = showOnlyMappedColumnsInReview && !columns.some((column) => "value" in column)
 
   const onChange = useCallback(
     (value: T, columnIndex: number) => {
@@ -141,22 +144,24 @@ export const MatchColumnsStep = <T extends string>({
   )
   const unmatchedRequiredFields = useMemo(() => findUnmatchedRequiredFields(fields, columns), [fields, columns])
 
-  const handleOnContinue = useCallback(async () => {
-    if (unmatchedRequiredFields.length > 0) {
-      setShowUnmatchedFieldsAlert(true)
-    } else {
-      setIsLoading(true)
-      await onContinue(normalizeTableData(columns, data, fields), data, columns)
-      setIsLoading(false)
-    }
-  }, [unmatchedRequiredFields.length, onContinue, columns, data, fields])
-
-  const handleAlertOnContinue = useCallback(async () => {
+  const confirmMapping = async () => {
     setShowUnmatchedFieldsAlert(false)
+    if (needsMappedColumn) {
+      setShowNoColumnsMatchedWarning(true)
+      return
+    }
     setIsLoading(true)
     await onContinue(normalizeTableData(columns, data, fields), data, columns)
     setIsLoading(false)
-  }, [onContinue, columns, data, fields])
+  }
+
+  const handleOnContinue = () => {
+    if (unmatchedRequiredFields.length > 0) {
+      setShowUnmatchedFieldsAlert(true)
+    } else {
+      void confirmMapping()
+    }
+  }
 
   useEffect(
     () => {
@@ -174,10 +179,15 @@ export const MatchColumnsStep = <T extends string>({
         isOpen={showUnmatchedFieldsAlert}
         onClose={() => setShowUnmatchedFieldsAlert(false)}
         fields={unmatchedRequiredFields}
-        onConfirm={handleAlertOnContinue}
+        onConfirm={confirmMapping}
       />
       <ColumnGrid
         columns={columns}
+        warning={
+          needsMappedColumn && showNoColumnsMatchedWarning
+            ? translations.matchColumnsStep.noColumnsMatchedWarning
+            : undefined
+        }
         onContinue={handleOnContinue}
         onBack={onBack}
         isLoading={isLoading}
