@@ -100,13 +100,18 @@ test("keeps the full grid when starting in mapped-only review without a confirma
   expect(screen.getByRole("columnheader", { name: "Email" })).toBeInTheDocument()
 })
 
-test("requires at least one match before entering mapped-only review", async () => {
+test("warns about zero mappings before checking for unmatched required fields", async () => {
   const matchColumnsStepHook = jest.fn(async (rows) => rows)
+  const fields = [
+    { ...reviewFields[0], validations: [{ rule: "required" }] },
+    reviewFields[1],
+    reviewFields[2],
+  ] as const
   render(
     <ReactSpreadsheetImport
       {...mockRsiValues}
       autoMapHeaders={false}
-      fields={reviewFields}
+      fields={fields}
       matchColumnsStepHook={matchColumnsStepHook}
       showOnlyMappedColumnsInReview
       initialStepState={{ type: StepType.matchColumns, headerValues: ["Name"], data: [["Alex"]] }}
@@ -115,6 +120,7 @@ test("requires at least one match before entering mapped-only review", async () 
 
   await userEvent.click(screen.getByRole("button", { name: "Next" }))
   expect(await screen.findByText("Map at least one column to continue.")).toBeInTheDocument()
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   expect(screen.queryByRole("grid")).not.toBeInTheDocument()
   expect(matchColumnsStepHook).not.toHaveBeenCalled()
 })

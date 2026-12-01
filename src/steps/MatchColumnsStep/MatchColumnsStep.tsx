@@ -80,7 +80,7 @@ export const MatchColumnsStep = <T extends string>({
   )
   const [showUnmatchedFieldsAlert, setShowUnmatchedFieldsAlert] = useState(false)
   const [showNoColumnsMatchedWarning, setShowNoColumnsMatchedWarning] = useState(false)
-  const needsMappedColumn = showOnlyMappedColumnsInReview && !columns.some((column) => "value" in column)
+  const isMissingColumnMapping = showOnlyMappedColumnsInReview && !columns.some((column) => "value" in column)
 
   const onChange = useCallback(
     (value: T, columnIndex: number) => {
@@ -146,21 +146,23 @@ export const MatchColumnsStep = <T extends string>({
 
   const confirmMapping = async () => {
     setShowUnmatchedFieldsAlert(false)
-    if (needsMappedColumn) {
-      setShowNoColumnsMatchedWarning(true)
-      return
-    }
     setIsLoading(true)
     await onContinue(normalizeTableData(columns, data, fields), data, columns)
     setIsLoading(false)
   }
 
-  const handleOnContinue = () => {
+  const handleNext = () => {
+    if (isMissingColumnMapping) {
+      setShowNoColumnsMatchedWarning(true)
+      return
+    }
+
     if (unmatchedRequiredFields.length > 0) {
       setShowUnmatchedFieldsAlert(true)
-    } else {
-      void confirmMapping()
+      return
     }
+
+    void confirmMapping()
   }
 
   useEffect(
@@ -184,11 +186,11 @@ export const MatchColumnsStep = <T extends string>({
       <ColumnGrid
         columns={columns}
         warning={
-          needsMappedColumn && showNoColumnsMatchedWarning
+          isMissingColumnMapping && showNoColumnsMatchedWarning
             ? translations.matchColumnsStep.noColumnsMatchedWarning
             : undefined
         }
-        onContinue={handleOnContinue}
+        onContinue={handleNext}
         onBack={onBack}
         isLoading={isLoading}
         userColumn={(column) => (
