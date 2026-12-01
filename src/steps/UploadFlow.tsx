@@ -39,6 +39,7 @@ export type StepState =
   | {
       type: StepType.validateData
       data: any[]
+      mappedFieldKeys?: ReadonlySet<string>
     }
 
 interface Props {
@@ -54,6 +55,7 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
     uploadStepHook,
     selectHeaderStepHook,
     matchColumnsStepHook,
+    showOnlyMappedColumnsInReview,
     fields,
     rowHook,
     tableHook,
@@ -149,11 +151,15 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
           headerValues={state.headerValues}
           onContinue={async (values, rawData, columns) => {
             try {
+              const mappedFieldKeys = showOnlyMappedColumnsInReview
+                ? new Set(columns.flatMap((column) => ("value" in column ? [column.value] : [])))
+                : undefined
               const data = await matchColumnsStepHook(values, rawData, columns)
               const dataWithMeta = await addErrorsAndRunHooks(data, fields, rowHook, tableHook)
               onNext({
                 type: StepType.validateData,
                 data: dataWithMeta,
+                mappedFieldKeys,
               })
             } catch (e) {
               errorToast((e as Error).message)
@@ -162,8 +168,13 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
           onBack={onBack}
         />
       )
-    case StepType.validateData:
-      return <ValidationStep initialData={state.data} file={uploadedFile!} onBack={onBack} />
+    case StepType.validateData: {
+      const mappedKeys = showOnlyMappedColumnsInReview ? state.mappedFieldKeys : undefined
+      const visibleFields = mappedKeys && fields.filter((field) => mappedKeys.has(field.key))
+      return (
+        <ValidationStep initialData={state.data} file={uploadedFile!} onBack={onBack} visibleFields={visibleFields} />
+      )
+    }
     default:
       return <Progress isIndeterminate />
   }

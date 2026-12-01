@@ -27,6 +27,8 @@ export type RsiProps<T extends string> = {
   allowInvalidSubmit?: boolean
   // Enable navigation in stepper component and show back button. Default: false
   isNavigationEnabled?: boolean
+  // Show only destination fields confirmed during column matching in the review grid. Default: false
+  showOnlyMappedColumnsInReview?: boolean
   // Translations for each text
   translations?: TranslationsRSIProps
   // Theme configuration passed to underlying Chakra-UI

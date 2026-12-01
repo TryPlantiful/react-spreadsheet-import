@@ -7,17 +7,18 @@ import { addErrorsAndRunHooks } from "./utils/dataMutations"
 import { generateColumns } from "./components/columns"
 import { Table } from "../../components/Table"
 import { SubmitDataAlert } from "../../components/Alerts/SubmitDataAlert"
-import type { Data } from "../../types"
+import type { Data, Fields } from "../../types"
 import type { themeOverrides } from "../../theme"
 import type { RowsChangeData } from "react-data-grid"
 
 type Props<T extends string> = {
   initialData: (Data<T> & Meta)[]
   file: File
+  visibleFields?: Fields<T>
   onBack?: () => void
 }
 
-export const ValidationStep = <T extends string>({ initialData, file, onBack }: Props<T>) => {
+export const ValidationStep = <T extends string>({ initialData, file, visibleFields, onBack }: Props<T>) => {
   const { translations, fields, onClose, onSubmit, rowHook, tableHook } = useRsi<T>()
   const styles = useStyleConfig(
     "ValidationStep",
@@ -65,7 +66,7 @@ export const ValidationStep = <T extends string>({ initialData, file, onBack }: 
     [data, updateData],
   )
 
-  const columns = useMemo(() => generateColumns(fields), [fields])
+  const columns = useMemo(() => generateColumns(visibleFields ?? fields), [visibleFields, fields])
 
   const tableData = useMemo(() => {
     if (filterByErrors) {

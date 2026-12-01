@@ -37,6 +37,7 @@ export const translations = {
     unmatched: "Unmatched",
     duplicateColumnWarningTitle: "Another column unselected",
     duplicateColumnWarningDescription: "Columns cannot duplicate",
+    noColumnsMatchedWarning: "Map at least one column to continue.",
   },
   validationStep: {
     title: "Validate data",
