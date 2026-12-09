@@ -1,3 +1,6 @@
 allowBuilds:
   "@parcel/watcher": false
   esbuild: false
+# Minutes a release must have been on npm before pnpm will install it (pnpm's default, made explicit).
+# renovate.json waits longer than this before opening npm update PRs; keep the two in step.
+minimumReleaseAge: 1440
