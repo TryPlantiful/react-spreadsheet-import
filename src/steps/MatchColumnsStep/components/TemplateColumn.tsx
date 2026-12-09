@@ -1,14 +1,4 @@
-import {
-  Flex,
-  Text,
-  Accordion,
-  AccordionItem,
-  AccordionButton,
-  AccordionIcon,
-  Box,
-  AccordionPanel,
-  useStyleConfig,
-} from "@chakra-ui/react"
+import { Flex, Text, Accordion, Box } from "@chakra-ui/react"
 import { useRsi } from "../../../hooks/useRsi"
 import type { Column } from "../MatchColumnsStep"
 import { ColumnType } from "../MatchColumnsStep"
@@ -17,7 +7,7 @@ import type { Fields } from "../../../types"
 import type { Translations } from "../../../translationsRSIProps"
 import { MatchColumnSelect } from "../../../components/Selects/MatchColumnSelect"
 import { SubMatchingSelect } from "./SubMatchingSelect"
-import type { Styles } from "./ColumnGrid"
+import { useRsiStyles } from "../../../hooks/useRsiStyles"
 
 const getAccordionTitle = <T extends string>(fields: Fields<T>, column: Column<T>, translations: Translations) => {
   const fieldLabel = fields.find((field) => "value" in column && field.key === column.value)!.label
@@ -34,7 +24,7 @@ type TemplateColumnProps<T extends string> = {
 
 export const TemplateColumn = <T extends string>({ column, onChange, onSubChange }: TemplateColumnProps<T>) => {
   const { translations, fields } = useRsi<T>()
-  const styles = useStyleConfig("MatchColumnsStep") as Styles
+  const styles = useRsiStyles("rsiMatchColumnsStep")
   const isIgnored = column.type === ColumnType.ignored
   const isChecked =
     column.type === ColumnType.matched ||
@@ -47,7 +37,7 @@ export const TemplateColumn = <T extends string>({ column, onChange, onSubChange
   return (
     <Flex minH={10} w="100%" flexDir="column" justifyContent="center">
       {isIgnored ? (
-        <Text sx={styles.selectColumn.text}>{translations.matchColumnsStep.ignoredColumnText}</Text>
+        <Text css={styles.selectColumnText}>{translations.matchColumnsStep.ignoredColumnText}</Text>
       ) : (
         <>
           <Flex alignItems="center" minH={10} w="100%">
@@ -64,29 +54,35 @@ export const TemplateColumn = <T extends string>({ column, onChange, onSubChange
           </Flex>
           {isSelect && (
             <Flex width="100%">
-              <Accordion allowMultiple width="100%">
-                <AccordionItem border="none" py={1}>
-                  <AccordionButton
+              <Accordion.Root multiple collapsible variant="plain" width="100%">
+                <Accordion.Item value="options" border="none" py={1}>
+                  <Accordion.ItemTrigger
                     _hover={{ bg: "transparent" }}
                     _focus={{ boxShadow: "none" }}
                     px={0}
                     py={4}
+                    gap={0}
                     data-testid="accordion-button"
                   >
-                    <AccordionIcon />
+                    <Accordion.ItemIndicator />
                     <Box textAlign="left">
-                      <Text sx={styles.selectColumn.accordionLabel}>
-                        {getAccordionTitle<T>(fields, column, translations)}
-                      </Text>
+                      <Text css={styles.accordionLabel}>{getAccordionTitle<T>(fields, column, translations)}</Text>
                     </Box>
-                  </AccordionButton>
-                  <AccordionPanel pb={4} pr={3} display="flex" flexDir="column">
-                    {column.matchedOptions.map((option) => (
-                      <SubMatchingSelect option={option} column={column} onSubChange={onSubChange} key={option.entry} />
-                    ))}
-                  </AccordionPanel>
-                </AccordionItem>
-              </Accordion>
+                  </Accordion.ItemTrigger>
+                  <Accordion.ItemContent>
+                    <Accordion.ItemBody pt={2} pb={4} pl={4} pr={3} display="flex" flexDir="column">
+                      {column.matchedOptions.map((option) => (
+                        <SubMatchingSelect
+                          option={option}
+                          column={column}
+                          onSubChange={onSubChange}
+                          key={option.entry}
+                        />
+                      ))}
+                    </Accordion.ItemBody>
+                  </Accordion.ItemContent>
+                </Accordion.Item>
+              </Accordion.Root>
             </Flex>
           )}
         </>

@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useState } from "react"
+import { useLayoutEffect, useState } from "react"
 import ReactDOM from "react-dom"
-import { Box, usePopper, useTheme } from "@chakra-ui/react"
-import { rootId } from "../Providers"
+import { components, type GroupBase } from "chakra-react-select"
 import { useRsi } from "../../hooks/useRsi"
+import { rsiRootClassName } from "../../theme"
+import type { SelectOption } from "../../types"
 
 function createWrapperAndAppendToBody(wrapperId: string) {
   const wrapperElement = document.createElement("div")
@@ -11,20 +12,13 @@ function createWrapperAndAppendToBody(wrapperId: string) {
   return wrapperElement
 }
 
+// ModalWrapper renders this element inside the dialog
 export const SELECT_DROPDOWN_ID = "react-select-dropdown-wrapper"
 
-interface PortalProps {
-  controlElement: HTMLDivElement | null
-  children: React.ReactNode
-}
+type MenuPortalProps = Parameters<typeof components.MenuPortal<SelectOption, false, GroupBase<SelectOption>>>[0]
 
-const MenuPortal = (props: PortalProps) => {
-  const theme = useTheme()
+const MenuPortal = (props: MenuPortalProps) => {
   const { rtl } = useRsi()
-  const { popperRef, referenceRef } = usePopper({
-    strategy: "fixed",
-    matchWidth: true,
-  })
   const [wrapperElement, setWrapperElement] = useState<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
@@ -45,28 +39,14 @@ const MenuPortal = (props: PortalProps) => {
     }
   }, [])
 
-  useEffect(() => {
-    referenceRef(props.controlElement)
-  }, [props.controlElement, referenceRef])
-
   // wrapperElement state will be null on very first render.
   if (wrapperElement === null) return null
 
+  // With menuPosition="fixed", react-select positions the menu against its control and keeps it there
   return ReactDOM.createPortal(
-    <Box
-      dir={rtl ? "rtl" : "ltr"}
-      ref={popperRef}
-      zIndex={theme.zIndices.tooltip}
-      sx={{
-        "&[data-popper-reference-hidden]": {
-          visibility: "hidden",
-          pointerEvents: "none",
-        },
-      }}
-      id={rootId}
-    >
-      {props.children}
-    </Box>,
+    <div className={rsiRootClassName} dir={rtl ? "rtl" : "ltr"} style={{ position: "relative", zIndex: 1 }}>
+      <components.MenuPortal {...props} />
+    </div>,
     wrapperElement,
   )
 }
@@ -74,3 +54,7 @@ const MenuPortal = (props: PortalProps) => {
 export const customComponents = {
   MenuPortal,
 }
+
+// Close the menu when something other than the menu scrolls, as its control may have scrolled out of view
+export const closeMenuOnScroll = (event: Event) =>
+  !(event.target instanceof Element && event.target.closest(`#${SELECT_DROPDOWN_ID}`))

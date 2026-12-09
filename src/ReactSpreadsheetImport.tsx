@@ -1,13 +1,15 @@
 import merge from "lodash/merge"
+import { useMemo } from "react"
+import { mergeConfigs, type SystemConfig } from "@chakra-ui/react"
 
 import { Steps } from "./steps/Steps"
-import { rtlThemeSupport, themeOverrides } from "./theme"
+import { defaultTheme } from "./theme"
 import { Providers } from "./components/Providers"
 import type { RsiProps } from "./types"
 import { ModalWrapper } from "./components/ModalWrapper"
 import { translations } from "./translationsRSIProps"
 
-export const defaultTheme = themeOverrides
+export { defaultTheme }
 
 export const defaultRSIProps: Partial<RsiProps<any>> = {
   autoMapHeaders: true,
@@ -27,12 +29,14 @@ export const ReactSpreadsheetImport = <T extends string>(propsWithoutDefaults: R
   const props = merge({}, defaultRSIProps, propsWithoutDefaults)
   const mergedTranslations =
     props.translations !== translations ? merge(translations, props.translations) : translations
-  const mergedThemes = props.rtl
-    ? merge(defaultTheme, rtlThemeSupport, props.customTheme)
-    : merge(defaultTheme, props.customTheme)
+  const { customTheme } = propsWithoutDefaults
+  const theme = useMemo(
+    () => (customTheme ? mergeConfigs(defaultTheme, customTheme as SystemConfig) : defaultTheme),
+    [customTheme],
+  )
 
   return (
-    <Providers theme={mergedThemes} rsiValues={{ ...props, translations: mergedTranslations }}>
+    <Providers theme={theme} rsiValues={{ ...props, translations: mergedTranslations }}>
       <ModalWrapper isOpen={props.isOpen} onClose={props.onClose}>
         <Steps />
       </ModalWrapper>

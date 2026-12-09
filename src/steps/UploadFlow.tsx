@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react"
-import { Progress, useToast } from "@chakra-ui/react"
+import { Progress } from "@chakra-ui/react"
 import type XLSX from "xlsx-ugnis"
 import { UploadStep } from "./UploadStep/UploadStep"
 import { SelectHeaderStep } from "./SelectHeaderStep/SelectHeaderStep"
@@ -11,6 +11,7 @@ import { MatchColumnsStep } from "./MatchColumnsStep/MatchColumnsStep"
 import { exceedsMaxRecords } from "../utils/exceedsMaxRecords"
 import { useRsi } from "../hooks/useRsi"
 import type { RawData } from "../types"
+import { useToast } from "../components/Toaster"
 
 export enum StepType {
   upload = "upload",
@@ -65,12 +66,9 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
   const errorToast = useCallback(
     (description: string) => {
       toast({
-        status: "error",
-        variant: "left-accent",
-        position: "bottom-left",
+        type: "error",
         title: `${translations.alerts.toast.error}`,
         description,
-        isClosable: true,
       })
     },
     [toast, translations],
@@ -176,6 +174,12 @@ export const UploadFlow = ({ state, onNext, onBack }: Props) => {
       )
     }
     default:
-      return <Progress isIndeterminate />
+      return (
+        <Progress.Root value={null}>
+          <Progress.Track>
+            <Progress.Range />
+          </Progress.Track>
+        </Progress.Root>
+      )
   }
 }

@@ -1,11 +1,11 @@
-import { Box, Button, Text, useStyleConfig, useToast } from "@chakra-ui/react"
+import { Box, Button, Text } from "@chakra-ui/react"
 import { useDropzone } from "react-dropzone"
 import * as XLSX from "xlsx-ugnis"
 import { useState } from "react"
-import { getDropZoneBorder } from "../utils/getDropZoneBorder"
 import { useRsi } from "../../../hooks/useRsi"
 import { readFileAsync } from "../utils/readFilesAsync"
-import type { themeOverrides } from "../../../theme"
+import { useRsiStyles } from "../../../hooks/useRsiStyles"
+import { useToast } from "../../../components/Toaster"
 
 type DropZoneProps = {
   onContinue: (data: XLSX.WorkBook, file: File) => void
@@ -14,7 +14,7 @@ type DropZoneProps = {
 
 export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
   const { translations, maxFileSize, dateFormat, parseRaw } = useRsi()
-  const styles = useStyleConfig("UploadStep") as (typeof themeOverrides)["components"]["UploadStep"]["baseStyle"]
+  const styles = useRsiStyles("rsiUploadStep")
   const toast = useToast()
   const [loading, setLoading] = useState(false)
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
@@ -31,12 +31,9 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
       setLoading(false)
       fileRejections.forEach((fileRejection) => {
         toast({
-          status: "error",
-          variant: "left-accent",
-          position: "bottom-left",
+          type: "error",
           title: `${fileRejection.file.name} ${translations.uploadStep.dropzone.errorToastDescription}`,
           description: fileRejection.errors[0].message,
-          isClosable: true,
         })
       })
     },
@@ -58,7 +55,7 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
   return (
     <Box
       {...getRootProps()}
-      {...getDropZoneBorder(styles.dropZoneBorder)}
+      css={styles.dropzone}
       width="100%"
       display="flex"
       justifyContent="center"
@@ -68,13 +65,13 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
     >
       <input {...getInputProps()} data-testid="rsi-dropzone" />
       {isDragActive ? (
-        <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.activeDropzoneTitle}</Text>
+        <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.activeDropzoneTitle}</Text>
       ) : loading || isLoading ? (
-        <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.loadingTitle}</Text>
+        <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.loadingTitle}</Text>
       ) : (
         <>
-          <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.title}</Text>
-          <Button sx={styles.dropzoneButton} onClick={open}>
+          <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.title}</Text>
+          <Button css={styles.dropzoneButton} onClick={open}>
             {translations.uploadStep.dropzone.buttonTitle}
           </Button>
         </>

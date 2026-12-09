@@ -1,25 +1,29 @@
 import { Column, FormatterProps, useRowSelection } from "react-data-grid"
-import { Radio } from "@chakra-ui/react"
+import { RadioGroup } from "@chakra-ui/react"
 import type { RawData } from "../../../types"
 
 const SELECT_COLUMN_KEY = "select-row"
+const SELECTED = "selected"
 
 function SelectFormatter(props: FormatterProps<unknown>) {
   const [isRowSelected, onRowSelectionChange] = useRowSelection()
 
   return (
-    <Radio
-      bg="white"
-      aria-label="Select"
-      isChecked={isRowSelected}
-      onChange={(event) => {
-        onRowSelectionChange({
-          row: props.row,
-          checked: Boolean(event.target.checked),
-          isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
-        })
-      }}
-    />
+    <RadioGroup.Root value={isRowSelected ? SELECTED : null}>
+      <RadioGroup.Item value={SELECTED}>
+        <RadioGroup.ItemHiddenInput
+          aria-label="Select"
+          onChange={(event) => {
+            onRowSelectionChange({
+              row: props.row,
+              checked: Boolean(event.target.checked),
+              isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
+            })
+          }}
+        />
+        <RadioGroup.ItemIndicator bg="white" />
+      </RadioGroup.Item>
+    </RadioGroup.Root>
   )
 }
 

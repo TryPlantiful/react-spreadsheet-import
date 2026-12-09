@@ -31,6 +31,18 @@ if (typeof window !== "undefined") {
 
   Element.prototype.setPointerCapture ??= () => {}
 
+  // jsdom has no PointerEvent, which Chakra's (Zag) press handling constructs
+  window.PointerEvent ??= class PointerEvent extends MouseEvent {
+    pointerId: number
+    pointerType: string
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init)
+      this.pointerId = init.pointerId ?? 0
+      this.pointerType = init.pointerType ?? ""
+    }
+  } as typeof window.PointerEvent
+
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: jest.fn().mockImplementation((query) => ({

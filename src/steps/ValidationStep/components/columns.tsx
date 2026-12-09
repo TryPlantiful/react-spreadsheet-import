@@ -1,9 +1,10 @@
 import { Column, useRowSelection } from "react-data-grid"
-import { Box, Checkbox, Input, Switch, Tooltip } from "@chakra-ui/react"
+import { Box, Checkbox, Input, Switch } from "@chakra-ui/react"
 import type { Data, Fields } from "../../../types"
 import type { ChangeEvent } from "react"
 import type { Meta } from "../types"
 import { CgInfo } from "react-icons/cg"
+import { Tooltip } from "../../../components/Tooltip"
 import { TableSelect } from "../../../components/Selects/TableSelect"
 
 const SELECT_COLUMN_KEY = "select-row"
@@ -28,18 +29,21 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
       // eslint-disable-next-line  react-hooks/rules-of-hooks
       const [isRowSelected, onRowSelectionChange] = useRowSelection()
       return (
-        <Checkbox
-          bg="white"
-          aria-label="Select"
-          isChecked={isRowSelected}
-          onChange={(event) => {
-            onRowSelectionChange({
-              row: props.row,
-              checked: Boolean(event.target.checked),
-              isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
-            })
-          }}
-        />
+        <Checkbox.Root checked={isRowSelected}>
+          <Checkbox.HiddenInput
+            aria-label="Select"
+            onChange={(event) => {
+              onRowSelectionChange({
+                row: props.row,
+                checked: Boolean(event.target.checked),
+                isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
+              })
+            }}
+          />
+          <Checkbox.Control bg="white">
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+        </Checkbox.Root>
       )
     },
   },
@@ -54,7 +58,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
           {column.label}
         </Box>
         {column.description && (
-          <Tooltip placement="top" hasArrow label={column.description}>
+          <Tooltip content={column.description}>
             <Box flex={"0 0 auto"}>
               <CgInfo size="16px" />
             </Box>
@@ -83,9 +87,8 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
             <Box paddingInlineStart="0.5rem">
               <Input
                 ref={autoFocusAndSelect}
-                variant="unstyled"
+                unstyled
                 autoFocus
-                size="small"
                 value={row[column.key as T] as string}
                 onChange={(event: ChangeEvent<HTMLInputElement>) => {
                   onRowChange({ ...row, [column.key]: event.target.value })
@@ -115,12 +118,15 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
                 event.stopPropagation()
               }}
             >
-              <Switch
-                isChecked={row[column.key as T] as boolean}
-                onChange={() => {
+              <Switch.Root
+                checked={row[column.key as T] as boolean}
+                onCheckedChange={() => {
                   onRowChange({ ...row, [column.key]: !row[column.key as T] })
                 }}
-              />
+              >
+                <Switch.HiddenInput />
+                <Switch.Control />
+              </Switch.Root>
             </Box>
           )
           break
@@ -140,11 +146,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
       }
 
       if (row.__errors?.[column.key]) {
-        return (
-          <Tooltip placement="top" hasArrow label={row.__errors?.[column.key]?.message}>
-            {component}
-          </Tooltip>
-        )
+        return <Tooltip content={row.__errors?.[column.key]?.message}>{component}</Tooltip>
       }
 
       return component

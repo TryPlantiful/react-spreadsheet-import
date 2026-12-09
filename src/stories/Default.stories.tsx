@@ -1,5 +1,5 @@
 import { ReactSpreadsheetImport } from "../ReactSpreadsheetImport"
-import { Box, Link, Code, Button, useDisclosure } from "@chakra-ui/react"
+import { Box, Link, Code, Button, ChakraProvider, defaultSystem, useDisclosure } from "@chakra-ui/react"
 import { mockRsiValues } from "./mockRsiValues"
 import { useState } from "react"
 import type { Result } from "../types"
@@ -10,11 +10,20 @@ export default {
 
 export const Basic = () => {
   const [data, setData] = useState<Result<any> | null>(null)
-  const { isOpen, onOpen, onClose } = useDisclosure()
+  const { open, onOpen, onClose } = useDisclosure()
   return (
-    <>
-      <Box py={20} display="flex" gap="8px" alignItems="center">
-        <Button onClick={onOpen} border="2px solid #7069FA" p="8px" borderRadius="8px">
+    // The story page stands in for a host app that uses Chakra UI with its own theme
+    <ChakraProvider value={defaultSystem}>
+      <Box py="20px" display="flex" gap="8px" alignItems="center">
+        <Button
+          onClick={onOpen}
+          variant="outline"
+          size="sm"
+          fontWeight="normal"
+          border="2px solid #7069FA"
+          p="8px"
+          borderRadius="8px"
+        >
           Open Flow
         </Button>
         (make sure you have a file to upload)
@@ -22,9 +31,9 @@ export const Basic = () => {
       <Link href="./exampleFile.csv" border="2px solid #718096" p="8px" borderRadius="8px" download="exampleCSV">
         Download example file
       </Link>
-      <ReactSpreadsheetImport {...mockRsiValues} isOpen={isOpen} onClose={onClose} onSubmit={setData} />
+      <ReactSpreadsheetImport {...mockRsiValues} isOpen={open} onClose={onClose} onSubmit={setData} />
       {!!data && (
-        <Box pt={64} display="flex" gap="8px" flexDirection="column">
+        <Box pt="64px" display="flex" gap="8px" flexDirection="column">
           <b>Returned data (showing first 100 rows):</b>
           <Code
             display="flex"
@@ -33,7 +42,7 @@ export const Basic = () => {
             fontSize="12px"
             background="#4A5568"
             color="white"
-            p={32}
+            p="32px"
           >
             <pre>
               {JSON.stringify(
@@ -49,7 +58,7 @@ export const Basic = () => {
           </Code>
         </Box>
       )}
-    </>
+    </ChakraProvider>
   )
 }
 

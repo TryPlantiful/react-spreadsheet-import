@@ -1,7 +1,10 @@
 import type React from "react"
-import { Modal, ModalContent, ModalOverlay } from "@chakra-ui/react"
+import { useRef } from "react"
+import { Dialog } from "@chakra-ui/react"
 import { ModalCloseButton } from "./ModalCloseButton"
-import { useRsi } from "../hooks/useRsi"
+import { RsiPortal } from "./RsiPortal"
+import { SELECT_DROPDOWN_ID } from "./Selects/MenuPortal"
+import { useRsiStyles } from "../hooks/useRsiStyles"
 
 type Props = {
   children: React.ReactNode
@@ -10,22 +13,30 @@ type Props = {
 }
 
 export const ModalWrapper = ({ children, isOpen, onClose }: Props) => {
-  const { rtl } = useRsi()
+  const styles = useRsiStyles("rsiModal")
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      id="rsi"
-      variant="rsi"
-      closeOnEsc={false}
-      closeOnOverlayClick={false}
+    <Dialog.Root
+      open={isOpen}
+      closeOnEscape={false}
+      closeOnInteractOutside={false}
       scrollBehavior="inside"
+      lazyMount
+      unmountOnExit
+      // The close button sits outside the dialog content, which would otherwise block pointer events to it
+      persistentElements={[() => closeButtonRef.current]}
     >
-      <div dir={rtl ? "rtl" : "ltr"}>
-        <ModalOverlay />
-        <ModalCloseButton onClose={onClose} />
-        <ModalContent>{children}</ModalContent>
-      </div>
-    </Modal>
+      <RsiPortal>
+        <Dialog.Backdrop />
+        {isOpen && <ModalCloseButton ref={closeButtonRef} onClose={onClose} />}
+        <Dialog.Positioner>
+          <Dialog.Content css={styles.content}>
+            {children}
+            {/* Select menus render here, inside the dialog, so they stay interactive */}
+            <div id={SELECT_DROPDOWN_ID} />
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </RsiPortal>
+    </Dialog.Root>
   )
 }

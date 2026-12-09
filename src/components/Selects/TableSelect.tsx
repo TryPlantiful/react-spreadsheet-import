@@ -1,8 +1,7 @@
-import { rootId } from "../Providers"
 import { Select } from "chakra-react-select"
 import type { SelectOption } from "../../types"
-import { useStyleConfig } from "@chakra-ui/react"
-import type { themeOverrides } from "../../theme"
+import { closeMenuOnScroll, customComponents } from "./MenuPortal"
+import { tableSelectStyles } from "./styles"
 
 interface Props {
   onChange: (value: SelectOption | null) => void
@@ -10,24 +9,18 @@ interface Props {
   options: readonly SelectOption[]
 }
 
-export const TableSelect = ({ onChange, value, options }: Props) => {
-  const styles = useStyleConfig(
-    "ValidationStep",
-  ) as (typeof themeOverrides)["components"]["ValidationStep"]["baseStyle"]
-  return (
-    <Select<SelectOption, false>
-      autoFocus
-      useBasicStyles
-      size="sm"
-      value={value}
-      onChange={onChange}
-      placeholder=" "
-      closeMenuOnScroll
-      menuPosition="fixed"
-      menuIsOpen
-      menuPortalTarget={document.getElementById(rootId)}
-      options={options}
-      chakraStyles={styles.select}
-    />
-  )
-}
+export const TableSelect = ({ onChange, value, options }: Props) => (
+  <Select<SelectOption, false>
+    autoFocus
+    size="sm"
+    value={value}
+    onChange={onChange}
+    placeholder=" "
+    closeMenuOnScroll={closeMenuOnScroll}
+    menuPosition="fixed"
+    menuIsOpen
+    components={customComponents}
+    options={options}
+    chakraStyles={tableSelectStyles}
+  />
+)

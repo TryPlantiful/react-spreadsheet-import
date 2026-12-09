@@ -1,8 +1,8 @@
-import { Heading, ModalBody, Radio, RadioGroup, Stack, useStyleConfig, Text } from "@chakra-ui/react"
+import { Dialog, Heading, RadioGroup, Stack } from "@chakra-ui/react"
 import { useCallback, useState } from "react"
 import { ContinueButton } from "../../components/ContinueButton"
 import { useRsi } from "../../hooks/useRsi"
-import type { themeOverrides } from "../../theme"
+import { useRsiStyles } from "../../hooks/useRsiStyles"
 
 type SelectSheetProps = {
   sheetNames: string[]
@@ -14,9 +14,8 @@ export const SelectSheetStep = ({ sheetNames, onContinue, onBack }: SelectSheetP
   const [isLoading, setIsLoading] = useState(false)
   const { translations } = useRsi()
   const [value, setValue] = useState(sheetNames[0])
-  const styles = useStyleConfig(
-    "SelectSheetStep",
-  ) as (typeof themeOverrides)["components"]["SelectSheetStep"]["baseStyle"]
+  const styles = useRsiStyles("rsiSelectSheetStep")
+  const modalStyles = useRsiStyles("rsiModal")
   const handleOnContinue = useCallback(
     async (data: typeof value) => {
       setIsLoading(true)
@@ -28,18 +27,20 @@ export const SelectSheetStep = ({ sheetNames, onContinue, onBack }: SelectSheetP
 
   return (
     <>
-      <ModalBody alignItems="center" justifyContent="center" p={8} flex={1}>
-        <Heading {...styles.heading}>{translations.uploadStep.selectSheet.title}</Heading>
-        <RadioGroup onChange={(value) => setValue(value)} value={value}>
-          <Stack spacing={8}>
+      <Dialog.Body css={modalStyles.body} alignItems="center" justifyContent="center" p={8} flex={1}>
+        <Heading css={styles.heading}>{translations.uploadStep.selectSheet.title}</Heading>
+        <RadioGroup.Root onValueChange={({ value }) => value && setValue(value)} value={value}>
+          <Stack gap={8}>
             {sheetNames.map((sheetName) => (
-              <Radio value={sheetName} key={sheetName} {...styles.radio}>
-                <Text {...styles.radioLabel}>{sheetName}</Text>
-              </Radio>
+              <RadioGroup.Item value={sheetName} key={sheetName} css={styles.radio}>
+                <RadioGroup.ItemHiddenInput />
+                <RadioGroup.ItemIndicator />
+                <RadioGroup.ItemText css={styles.radioLabel}>{sheetName}</RadioGroup.ItemText>
+              </RadioGroup.Item>
             ))}
           </Stack>
-        </RadioGroup>
-      </ModalBody>
+        </RadioGroup.Root>
+      </Dialog.Body>
       <ContinueButton
         isLoading={isLoading}
         onContinue={() => handleOnContinue(value)}

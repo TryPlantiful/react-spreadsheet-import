@@ -1,16 +1,7 @@
-import {
-  AlertDialog,
-  AlertDialogBody,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogContent,
-  AlertDialogOverlay,
-  Button,
-  Text,
-  Box,
-} from "@chakra-ui/react"
+import { Button, Text, Box } from "@chakra-ui/react"
 import { useRef } from "react"
 import { useRsi } from "../../hooks/useRsi"
+import { AlertDialog } from "./AlertDialog"
 
 interface Props {
   isOpen: boolean
@@ -23,29 +14,26 @@ export const UnmatchedFieldsAlert = ({ isOpen, onClose, fields }: Props) => {
   const cancelRef = useRef<HTMLButtonElement | null>(null)
 
   return (
-    <AlertDialog isOpen={isOpen} onClose={onClose} leastDestructiveRef={cancelRef} isCentered id="rsi">
-      <AlertDialogOverlay>
-        <AlertDialogContent>
-          <AlertDialogHeader fontSize="lg" fontWeight="bold">
-            {translations.alerts.unmatchedRequiredFields.headerTitle}
-          </AlertDialogHeader>
-          <AlertDialogBody>
-            {translations.alerts.unmatchedRequiredFields.bodyText}
-            <Box pt={3}>
-              <Text display="inline">{translations.alerts.unmatchedRequiredFields.listTitle}</Text>
-              <Text display="inline" fontWeight="bold">
-                {" "}
-                {fields.join(", ")}
-              </Text>
-            </Box>
-          </AlertDialogBody>
-          <AlertDialogFooter>
-            <Button ref={cancelRef} onClick={onClose} variant="secondary">
-              {translations.alerts.unmatchedRequiredFields.cancelButtonTitle}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialogOverlay>
+    <AlertDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      initialFocusRef={cancelRef}
+      title={translations.alerts.unmatchedRequiredFields.headerTitle}
+      titleProps={{ fontSize: "lg", fontWeight: "bold" }}
+      footer={
+        <Button ref={cancelRef} onClick={onClose} variant="plain" color="inherit">
+          {translations.alerts.unmatchedRequiredFields.cancelButtonTitle}
+        </Button>
+      }
+    >
+      {translations.alerts.unmatchedRequiredFields.bodyText}
+      <Box pt={3}>
+        <Text display="inline">{translations.alerts.unmatchedRequiredFields.listTitle}</Text>
+        <Text display="inline" fontWeight="bold">
+          {" "}
+          {fields.join(", ")}
+        </Text>
+      </Box>
     </AlertDialog>
   )
 }
