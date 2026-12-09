@@ -1,7 +1,5 @@
 {
-  "include": [
-    "src"
-  ],
+  "include": ["src"],
   "compilerOptions": {
     "target": "es2020",
     "module": "esnext",
@@ -15,14 +13,9 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "types": [
-      "node",
-      "jest"
-    ],
+    "types": ["node", "jest"],
     "paths": {
-      "react-data-grid": [
-        "./node_modules/react-data-grid/lib/index.d.ts"
-      ]
+      "react-data-grid": ["./node_modules/react-data-grid/lib/index.d.ts"]
     }
   }
 }
