@@ -74,19 +74,28 @@ const addRule = (rules: StyleObject, selector: string, value: unknown) => {
 // At-rules whose blocks hold style rules; their selectors are scoped and the at-rule itself is kept
 const groupingAtRule = /^@(media|supports|container|layer|scope|starting-style|document)\b/
 
+// Chakra's condition keys: _hover, _dark and the like, and the breakpoint keys (md, mdOnly, mdDown, smToLg). Their
+// rules apply to the element they are nested in, as &:hover would.
+const conditionKeyTest = (breakpoints: string[]) => {
+  const names = breakpoints.join("|")
+  const breakpointKey = new RegExp(`^(base|(${names})(Only|Down)?|(${names})To[A-Z0-9].*)$`)
+  return (key: string) => key.startsWith("_") || (breakpoints.length > 0 && breakpointKey.test(key))
+}
+
 // Drops nested selectors that would reach the siblings of an element that is the importer's root, at any depth
-const confineToRoot = (styles: StyleObject): StyleObject => {
+const confineToRoot = (styles: StyleObject, isConditionKey: (key: string) => boolean): StyleObject => {
   const confined: StyleObject = {}
   for (const [selector, value] of Object.entries(styles)) {
     if (!isStyleObject(value)) addRule(confined, selector, value)
-    else if (groupingAtRule.test(selector)) addRule(confined, selector, confineToRoot(value))
+    else if (groupingAtRule.test(selector) || isConditionKey(selector))
+      addRule(confined, selector, confineToRoot(value, isConditionKey))
     else if (selector.startsWith("@")) addRule(confined, selector, value)
     else {
       const parts = splitSelectorList(selector).filter((part) => !reachesSiblings(part))
       // Branches that still select the root are checked again inside; the others select elements within it
       const rootParts = parts.filter(selectsParent)
       const innerParts = parts.filter((part) => !selectsParent(part))
-      if (rootParts.length > 0) addRule(confined, rootParts.join(", "), confineToRoot(value))
+      if (rootParts.length > 0) addRule(confined, rootParts.join(", "), confineToRoot(value, isConditionKey))
       if (innerParts.length > 0) addRule(confined, innerParts.join(", "), value)
     }
   }
@@ -106,18 +115,22 @@ const scopeSelectorParts = (scope: string, selector: string) =>
       return [`${scope} ${part}`]
     })
 
-const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject => {
+const scopeGlobalCss = (
+  globalCss: StyleObject | undefined,
+  scope: string,
+  isConditionKey: (key: string) => boolean,
+): StyleObject => {
   const scoped: StyleObject = {}
   for (const [selector, styles] of Object.entries(globalCss ?? {})) {
     if (!isStyleObject(styles)) addRule(scoped, selector, styles)
-    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope))
+    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, isConditionKey))
     else if (selector.startsWith("@")) addRule(scoped, selector, styles)
     else {
       const parts = scopeSelectorParts(scope, selector)
       if (parts.length === 0) continue
       // Nested selectors under the root itself must not reach its siblings either. Selectors such as html and
       // body both become the root, so addRule merges their declarations.
-      addRule(scoped, parts.join(", "), parts.includes(scope) ? confineToRoot(styles) : styles)
+      addRule(scoped, parts.join(", "), parts.includes(scope) ? confineToRoot(styles, isConditionKey) : styles)
     }
   }
   return scoped
@@ -759,7 +772,11 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
   })
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope) as SystemConfig["globalCss"],
+    globalCss: scopeGlobalCss(
+      merged.globalCss,
+      scope,
+      conditionKeyTest(Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })),
+    ) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles

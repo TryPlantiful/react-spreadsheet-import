@@ -95,6 +95,8 @@ describe("createRsiSystem", () => {
           "& ~ *": { display: "none" },
           "&:hover": { "& + *": { display: "none" } },
           "&:hover + .host-banner": { display: "none" },
+          _hover: { "& + .host-banner": { display: "none" }, "& .row + .row": { color: "teal" } },
+          md: { "& ~ *": { display: "none" } },
           "& .inside ~ .sibling": { color: "blue" },
         },
       },
@@ -107,6 +109,8 @@ describe("createRsiSystem", () => {
     nestedSelectors(css).forEach((selector) => expect(selector).not.toMatch(/(^|&|\))\s*[~+]/))
     expect(rule(css, ":where(.rsi-root-a) .kept")).toMatchObject({ display: "none" })
     expect(rule(css, ":where(.rsi-root-a)")).toMatchObject({ "& .inside ~ .sibling": { color: "blue" } })
+    // Condition keys such as _hover and md select the root itself, so their nested rules are confined too
+    expect(JSON.stringify(rule(css, ":where(.rsi-root-a)"))).toContain('"& .row + .row":{"color":"teal"}')
   })
 
   test("Keeps safe nested rules when filtering a selector list", () => {
