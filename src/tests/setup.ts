@@ -43,6 +43,17 @@ if (typeof window !== "undefined") {
     }
   } as typeof window.PointerEvent
 
+  // react-data-grid queries with a leading CSS nesting selector (`& > ...`), which jsdom can't parse.
+  // At the top level of a selector, `&` matches the same element as `:scope`.
+  const toScopeSelector = (selectors: string) => selectors.replace(/^\s*&/, ":scope")
+  const { querySelector, querySelectorAll } = Element.prototype
+  Element.prototype.querySelector = function (this: Element, selectors: string) {
+    return querySelector.call(this, toScopeSelector(selectors))
+  }
+  Element.prototype.querySelectorAll = function (this: Element, selectors: string) {
+    return querySelectorAll.call(this, toScopeSelector(selectors))
+  }
+
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: jest.fn().mockImplementation((query) => ({

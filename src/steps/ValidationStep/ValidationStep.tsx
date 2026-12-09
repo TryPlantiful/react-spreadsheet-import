@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type Key } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Box, Button, Dialog, Heading, Switch } from "@chakra-ui/react"
 import { ContinueButton } from "../../components/ContinueButton"
 import { useRsi } from "../../hooks/useRsi"
@@ -10,7 +10,7 @@ import { SubmitDataAlert } from "../../components/Alerts/SubmitDataAlert"
 import type { Data, Fields } from "../../types"
 import { useRsiStyles } from "../../hooks/useRsiStyles"
 import { useToast } from "../../components/Toaster"
-import type { RowsChangeData } from "react-data-grid"
+import type { CellMouseArgs, RowsChangeData } from "react-data-grid"
 
 type Props<T extends string> = {
   initialData: (Data<T> & Meta)[]
@@ -27,7 +27,7 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
 
   const [data, setData] = useState<(Data<T> & Meta)[]>(initialData)
 
-  const [selectedRows, setSelectedRows] = useState<ReadonlySet<Key>>(new Set())
+  const [selectedRows, setSelectedRows] = useState<ReadonlySet<string>>(new Set())
   const [filterByErrors, setFilterByErrors] = useState(false)
   const [showSubmitAlert, setShowSubmitAlert] = useState(false)
   const [isSubmitting, setSubmitting] = useState(false)
@@ -83,7 +83,12 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
     return data
   }, [data, filterByErrors])
 
-  const rowKeyGetter = useCallback((row: Data<T> & Meta) => row.__index, [])
+  const getRowKey = useCallback((row: Data<T> & Meta) => row.__index, [])
+
+  // Editable cells open their editor on a single click
+  const openEditorOnClick = useCallback(({ setActivePosition }: CellMouseArgs<Data<T> & Meta>) => {
+    setActivePosition({ enableEditor: true })
+  }, [])
 
   const submitData = async () => {
     const calculatedData = data.reduce(
@@ -156,13 +161,14 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
           </Box>
         </Box>
         <Table
-          rowKeyGetter={rowKeyGetter}
+          getRowKey={getRowKey}
           rows={tableData}
           onRowsChange={updateRows}
           columns={columns}
           selectedRows={selectedRows}
           onSelectedRowsChange={setSelectedRows}
-          components={{
+          onCellClick={openEditorOnClick}
+          renderers={{
             noRowsFallback: (
               <Box display="flex" justifyContent="center" gridColumn="1/-1" mt="32px">
                 {filterByErrors

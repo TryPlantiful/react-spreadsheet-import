@@ -48,6 +48,10 @@ import { ReactSpreadsheetImport } from "react-spreadsheet-import";
 <ReactSpreadsheetImport isOpen={isOpen} onClose={onClose} onSubmit={onSubmit} fields={fields} />
 ```
 
+The tables' stylesheet ships with the component, so you don't need to import any CSS.
+
+The tables use [react-data-grid](https://github.com/Comcast/react-data-grid), which is published only as ECMAScript modules. If you test with Jest in CommonJS mode, let Jest transform it, for example with `transformIgnorePatterns: ["/node_modules/(?!(\\.pnpm/)?react-data-grid)"]` and a transform for `.js` files.
+
 ## Required Props
 
 ```tsx

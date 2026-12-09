@@ -64,3 +64,6 @@ cat > index.html <<'HTML'
 HTML
 
 "$vite" build --logLevel error
+
+# The grid's stylesheet ships inside the package, so consumers need no CSS import
+grep -q 'data-rsi-css' dist/assets/*.js
