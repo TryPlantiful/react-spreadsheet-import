@@ -212,8 +212,8 @@ importers:
         specifier: 4.18.1
         version: 4.18.1
       react-data-grid:
-        specifier: 7.0.0-beta.13
-        version: 7.0.0-beta.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 7.0.0-beta.64
+        version: 7.0.0-beta.64(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-dropzone:
         specifier: 20.2.1
         version: 20.2.1(@types/react@19.3.3)(react@19.3.1)
@@ -2398,10 +2398,6 @@ packages:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
     engines: {node: '>=12'}
 
-  clsx@1.2.1:
-    resolution: {integrity: sha512-EcR6r5a8bj6pu3ycsa/E/cKVGuTgZJZdsyUYHOksG/UHIiKfjxzRxYJpyVBwYaQeOvghal9fcc4PidlgzugAQg==}
-    engines: {node: '>=6'}
-
   co@4.6.0:
     resolution: {integrity: sha512-QVb0dM5HvG+uaxitm8wONl7jltx8dqhfU33DcqtOZcLSVIKSDDLDi7+0LbAKiyI8hD9u42m2YxXSkMGWThaecQ==}
     engines: {iojs: '>= 1.0.0', node: '>= 0.12.0'}
@@ -3769,11 +3765,11 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc
 
-  react-data-grid@7.0.0-beta.13:
-    resolution: {integrity: sha512-vhBdkC2KqAawmmzYTcNlfhfjcYFQsinNr5pPTUG6/3DzLfYWo1S6nl48wgPWgyD9uDclV3H5NWvKSSwQTTsYMQ==}
+  react-data-grid@7.0.0-beta.64:
+    resolution: {integrity: sha512-C6qj1Y5rIb5jY5pPffSNgkFB0A8YPUQW8pveD9J7D29y2LCXIpsAgNXPl9zHlVcXHHdXwMOXd9BBTCy6qIyMpg==}
     peerDependencies:
-      react: ^16.14 || ^17.0 || ^18.0
-      react-dom: ^16.14 || ^17.0 || ^18.0
+      react: ^19.2
+      react-dom: ^19.2
 
   react-docgen-typescript@2.4.0:
     resolution: {integrity: sha512-ZtAp5XTO5HRzQctjPU0ybY0RRCQO19X/8fxn3w7y2VVTUbGHDKULPTL4ky3vB05euSgG5NpALhEhDPvQ56wvXg==}
@@ -6528,8 +6524,6 @@ snapshots:
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
 
-  clsx@1.2.1: {}
-
   co@4.6.0: {}
 
   collect-v8-coverage@1.0.3: {}
@@ -8265,9 +8259,8 @@ snapshots:
       '@babel/runtime': 7.29.15
       react: 19.3.1
 
-  react-data-grid@7.0.0-beta.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  react-data-grid@7.0.0-beta.64(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      clsx: 1.2.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 

@@ -13,9 +13,6 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "types": ["node", "jest"],
-    "paths": {
-      "react-data-grid": ["./node_modules/react-data-grid/lib/index.d.ts"]
-    }
+    "types": ["node", "jest"]
   }
 }
