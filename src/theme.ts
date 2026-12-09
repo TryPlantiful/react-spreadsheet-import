@@ -162,12 +162,15 @@ const isBreakpointCondition = (key: string, breakpoints: string[]) => {
 // Chakra leaves & empty inside a top-level condition such as md or _dark, so a selector there is a top-level selector
 // under the condition: md: { ".rdg": … } styles every .rdg while md matches. Scoped, & is the importer's root, so
 // such selectors are scoped as top-level ones are: html, body and :root become the root and the rest elements within
-// it. Keys that Chakra reads as style properties or nested conditions are kept, and their contents scoped alike.
-const scopeConditionBlock = (styles: StyleObject, isStyleKey: (key: string) => boolean): StyleObject => {
+// it. Nested conditions are kept, with their contents scoped alike, and so are style properties with conditional
+// values. As in Chakra, a property name holding anything but conditions is a selector: p: { fontStyle } styles p.
+type StyleKeys = { isCondition: (key: string) => boolean; isProperty: (key: string) => boolean }
+const scopeConditionBlock = (styles: StyleObject, keys: StyleKeys): StyleObject => {
   const block: StyleObject = {}
   for (const [key, value] of Object.entries(styles)) {
     if (!isStyleObject(value)) addRule(block, key, value)
-    else if (groupingAtRule.test(key) || isStyleKey(key)) addRule(block, key, scopeConditionBlock(value, isStyleKey))
+    else if (groupingAtRule.test(key) || keys.isCondition(key)) addRule(block, key, scopeConditionBlock(value, keys))
+    else if (keys.isProperty(key) && Object.keys(value).every(keys.isCondition)) addRule(block, key, value)
     else if (key.startsWith("@")) addRule(block, key, value)
     else {
       const parts = scopeSelectorParts("&", key)
@@ -183,16 +186,15 @@ const scopeGlobalCss = (
   globalCss: StyleObject | undefined,
   scope: string,
   breakpoints: string[],
-  isStyleKey: (key: string) => boolean,
+  keys: StyleKeys,
 ): StyleObject => {
   const scoped: StyleObject = {}
   for (const [selector, styles] of Object.entries(globalCss ?? {})) {
     if (!isStyleObject(styles)) addRule(scoped, selector, styles)
-    else if (groupingAtRule.test(selector))
-      addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints, isStyleKey))
+    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints, keys))
     // At the top level, & in a condition such as md or _dark stands for no parent; scoped, it is the importer's root
     else if (selector in rootConditions || isBreakpointCondition(selector, breakpoints))
-      addRule(scoped, scope, confineToRoot({ [selector]: scopeConditionBlock(styles, isStyleKey) }))
+      addRule(scoped, scope, confineToRoot({ [selector]: scopeConditionBlock(styles, keys) }))
     else if (selector.startsWith("@")) addRule(scoped, selector, styles)
     else {
       const parts = scopeSelectorParts(scope, selector)
@@ -848,11 +850,15 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
     globalCss: customTheme?.globalCss,
   })
   const breakpoints = Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })
-  // Style properties and conditions as Chakra knows them; customTheme adds breakpoints but no properties or conditions
-  const isStyleKey = (key: string) => isBreakpointCondition(key, breakpoints) || getBaseSystem().isValidProperty(key)
+  // Conditions and style properties as Chakra knows them; customTheme adds breakpoints but no other conditions
+  const keys: StyleKeys = {
+    isCondition: (key) =>
+      key === "base" || isBreakpointCondition(key, breakpoints) || getBaseSystem().conditions.has(key),
+    isProperty: (key) => getBaseSystem().isValidProperty(key),
+  }
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints, isStyleKey) as SystemConfig["globalCss"],
+    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints, keys) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles

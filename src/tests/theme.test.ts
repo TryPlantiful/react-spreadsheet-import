@@ -210,6 +210,8 @@ describe("createRsiSystem", () => {
         md: { ".rdg": { fontStyle: "italic" }, body: { fontSize: "14px" }, "* + .x": { color: "red" } },
         tabletDown: { ":hover": { color: "teal" }, "& ~ .x": { color: "red" } },
         _dark: { ".rdg": { color: "white" }, color: { _rtl: "black" } },
+        // p is also Chakra's padding shorthand: holding a property it is a selector, holding conditions it is padding
+        lg: { p: { fontStyle: "italic" }, m: { base: "1px", xl: "2px" } },
       } as never,
     })
     const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
@@ -221,9 +223,14 @@ describe("createRsiSystem", () => {
       },
       "@media screen and (max-width: 39.9975rem)": { "& :hover": { color: "teal" } },
       ".dark &": { "& .rdg": { color: "var(--chakra-colors-white)" } },
+      "@media screen and (min-width: 64rem)": {
+        "& p": { fontStyle: "italic" },
+        margin: "1px",
+        "@media screen and (min-width: 80rem)": { margin: "2px" },
+      },
     })
     // The bare selectors are not attached to the root, as &.rdg or &:hover would be
-    expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|:hover|body)"/)
+    expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|:hover|body|p)"/)
     expect(JSON.stringify(root)).not.toContain("~")
   })
 
