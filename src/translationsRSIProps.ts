@@ -1,4 +1,4 @@
-import type { DeepPartial } from "ts-essentials"
+import type { DeepPartial } from "./typeUtils"
 
 export const translations = {
   uploadStep: {
