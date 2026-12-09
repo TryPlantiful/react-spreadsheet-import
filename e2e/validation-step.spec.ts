@@ -38,7 +38,10 @@ test("discards selected rows and filters rows with errors", async ({ page }) => 
   await expect(dataRows).toHaveCount(4)
 
   const firstRow = dataRows.first()
-  await firstRow.getByRole("checkbox", { name: "Select" }).check({ force: true })
+  // Chakra hides the <input> itself, and a forced click on it can land on the cell beneath in Firefox and WebKit,
+  // so click the visible box as a user would
+  await firstRow.locator(".chakra-checkbox__control").click()
+  await expect(firstRow.getByRole("checkbox", { name: "Select" })).toBeChecked()
   await expect(firstRow).toHaveAttribute("aria-selected", "true")
   await page.getByRole("button", { name: "Discard selected rows" }).click()
   await expect(dataRows).toHaveCount(3)
