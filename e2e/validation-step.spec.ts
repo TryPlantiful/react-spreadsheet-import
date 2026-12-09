@@ -43,7 +43,10 @@ test("chooses a select option with the mouse", async ({ page }) => {
   // Leave the cell and check the value stayed
   await page.getByRole("gridcell", { name: "Goodbye" }).first().click()
   await page.keyboard.press("Escape")
-  const firstRow = page.getByRole("row").filter({ has: page.getByRole("gridcell") }).first()
+  const firstRow = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("gridcell") })
+    .first()
   await expect(firstRow.getByRole("gridcell", { name: "Team Two" })).toBeVisible()
   await expect(firstRow.getByRole("gridcell", { name: "Team One" })).toHaveCount(0)
 })
