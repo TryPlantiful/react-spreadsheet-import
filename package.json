@@ -73,7 +73,7 @@
     "ts-essentials": "9.3.2"
   },
   "devDependencies": {
-    "@babel/core": "7.29.6",
+    "@babel/core": "7.29.17",
     "@emotion/jest": "11.14.2",
     "@eslint/compat": "2.1.1",
     "@playwright/test": "1.65.2",
