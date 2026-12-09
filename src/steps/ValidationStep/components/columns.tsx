@@ -71,7 +71,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
           case "select":
             component = (
               <TableSelect
-                value={column.fieldType.options.find((option) => option.value === (row[column.key] as string))}
+                value={column.fieldType.options.find((option) => option.value === (row[column.key as T] as string))}
                 onChange={(value) => {
                   onRowChange({ ...row, [column.key]: value?.value }, true)
                 }}
@@ -87,7 +87,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
                   variant="unstyled"
                   autoFocus
                   size="small"
-                  value={row[column.key] as string}
+                  value={row[column.key as T] as string}
                   onChange={(event: ChangeEvent<HTMLInputElement>) => {
                     onRowChange({ ...row, [column.key]: event.target.value })
                   }}
@@ -117,7 +117,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
                 }}
               >
                 <Switch
-                  isChecked={row[column.key] as boolean}
+                  isChecked={row[column.key as T] as boolean}
                   onChange={() => {
                     onRowChange({ ...row, [column.key]: !row[column.key as T] })
                   }}
