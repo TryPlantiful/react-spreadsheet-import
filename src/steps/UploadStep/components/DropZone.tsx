@@ -5,6 +5,7 @@ import { useState } from "react"
 import { getDropZoneBorder } from "../utils/getDropZoneBorder"
 import { useRsi } from "../../../hooks/useRsi"
 import { readFileAsync } from "../utils/readFilesAsync"
+import { keepCsvErrorsAsText } from "../../../utils/keepCsvErrorsAsText"
 import type { themeOverrides } from "../../../theme"
 
 type DropZoneProps = {
@@ -50,6 +51,7 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
         dense: true,
         codepage: 65001,
       })
+      if (file.type === "text/csv" || /\.csv$/i.test(file.name)) keepCsvErrorsAsText(workbook)
       setLoading(false)
       onContinue(workbook, file)
     },
