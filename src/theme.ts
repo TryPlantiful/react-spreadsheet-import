@@ -159,14 +159,40 @@ const isBreakpointCondition = (key: string, breakpoints: string[]) => {
   )
 }
 
-const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string, breakpoints: string[]): StyleObject => {
+// Chakra leaves & empty inside a top-level condition such as md or _dark, so a selector there is a top-level selector
+// under the condition: md: { ".rdg": … } styles every .rdg while md matches. Scoped, & is the importer's root, so
+// such selectors are scoped as top-level ones are: html, body and :root become the root and the rest elements within
+// it. Keys that Chakra reads as style properties or nested conditions are kept, and their contents scoped alike.
+const scopeConditionBlock = (styles: StyleObject, isStyleKey: (key: string) => boolean): StyleObject => {
+  const block: StyleObject = {}
+  for (const [key, value] of Object.entries(styles)) {
+    if (!isStyleObject(value)) addRule(block, key, value)
+    else if (groupingAtRule.test(key) || isStyleKey(key)) addRule(block, key, scopeConditionBlock(value, isStyleKey))
+    else if (key.startsWith("@")) addRule(block, key, value)
+    else {
+      const parts = scopeSelectorParts("&", key)
+      const innerParts = parts.filter((part) => part !== "&")
+      if (parts.includes("&")) Object.entries(value).forEach(([property, style]) => addRule(block, property, style))
+      if (innerParts.length > 0) addRule(block, innerParts.join(", "), value)
+    }
+  }
+  return block
+}
+
+const scopeGlobalCss = (
+  globalCss: StyleObject | undefined,
+  scope: string,
+  breakpoints: string[],
+  isStyleKey: (key: string) => boolean,
+): StyleObject => {
   const scoped: StyleObject = {}
   for (const [selector, styles] of Object.entries(globalCss ?? {})) {
     if (!isStyleObject(styles)) addRule(scoped, selector, styles)
-    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints))
+    else if (groupingAtRule.test(selector))
+      addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints, isStyleKey))
     // At the top level, & in a condition such as md or _dark stands for no parent; scoped, it is the importer's root
     else if (selector in rootConditions || isBreakpointCondition(selector, breakpoints))
-      addRule(scoped, scope, confineToRoot({ [selector]: styles }))
+      addRule(scoped, scope, confineToRoot({ [selector]: scopeConditionBlock(styles, isStyleKey) }))
     else if (selector.startsWith("@")) addRule(scoped, selector, styles)
     else {
       const parts = scopeSelectorParts(scope, selector)
@@ -807,6 +833,10 @@ const withoutSlotOverrides = (theme: CustomTheme["theme"]): ThemeConfig | undefi
   return { ...theme, slotRecipes } as ThemeConfig
 }
 
+// Chakra's own system, built once and only when needed, to tell style properties apart from selectors
+let baseSystem: ReturnType<typeof createSystem> | undefined
+const getBaseSystem = () => (baseSystem ??= createSystem(chakraBaseConfig))
+
 // Builds the Chakra system for one importer instance. Only the theme and global styles of customTheme are used: the
 // scoping settings below always win, so the importer's variables, reset and styles stay inside the element with
 // rootClassName and don't leak into the host app or into other importers.
@@ -818,9 +848,11 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
     globalCss: customTheme?.globalCss,
   })
   const breakpoints = Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })
+  // Style properties and conditions as Chakra knows them; customTheme adds breakpoints but no properties or conditions
+  const isStyleKey = (key: string) => isBreakpointCondition(key, breakpoints) || getBaseSystem().isValidProperty(key)
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints) as SystemConfig["globalCss"],
+    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints, isStyleKey) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles

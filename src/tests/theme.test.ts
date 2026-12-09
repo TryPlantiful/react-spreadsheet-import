@@ -202,6 +202,31 @@ describe("createRsiSystem", () => {
     expect(JSON.stringify(root)).not.toContain("~")
   })
 
+  test("Scopes selectors inside a top-level condition as top-level selectors", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      theme: { breakpoints: { tablet: "40em" } },
+      // Chakra's types want & in nested selectors, but it styles every .rdg here, as at the top level
+      globalCss: {
+        md: { ".rdg": { fontStyle: "italic" }, body: { fontSize: "14px" }, "* + .x": { color: "red" } },
+        tabletDown: { ":hover": { color: "teal" }, "& ~ .x": { color: "red" } },
+        _dark: { ".rdg": { color: "white" }, color: { _rtl: "black" } },
+      } as never,
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    expect(root).toMatchObject({
+      "@media screen and (min-width: 48rem)": {
+        "& .rdg": { fontStyle: "italic" },
+        fontSize: "14px",
+        "& * + .x": { color: "red" },
+      },
+      "@media screen and (max-width: 39.9975rem)": { "& :hover": { color: "teal" } },
+      ".dark &": { "& .rdg": { color: "var(--chakra-colors-white)" } },
+    })
+    // The bare selectors are not attached to the root, as &.rdg or &:hover would be
+    expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|:hover|body)"/)
+    expect(JSON.stringify(root)).not.toContain("~")
+  })
+
   test("Ignores slots in overrides of existing slot recipes", () => {
     const system = createRsiSystem("rsi-root-a", {
       theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },
