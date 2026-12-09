@@ -195,7 +195,7 @@ Common date-time formats can be viewed [here](https://docs.sheetjs.com/docs/csf/
   allowInvalidSubmit?: boolean
   // Translations for each text. See customisation bellow
   translations?: object
-  // Chakra UI 3 system config merged into the default theme. See customisation bellow
+  // Chakra UI 3 theme overrides merged into the default theme. See customisation bellow
   customTheme?: CustomTheme
   // Specifies maximum number of rows for a single import
   maxRecords?: number
@@ -221,7 +221,7 @@ With `showOnlyMappedColumnsInReview`, the review grid includes every confirmed m
 
 ### Customising styles (colors, fonts)
 
-The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` is a Chakra UI [system config](https://chakra-ui.com/docs/theming/customization/overview) that is deep-merged into the importer's [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts), so you only pass what you want to change. It applies to the importer only, not to the rest of your app.
+The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` takes the `theme` and `globalCss` parts of a Chakra UI [system config](https://chakra-ui.com/docs/theming/customization/overview) and deep-merges them into the importer's [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts), so you only pass what you want to change. It applies to the importer only, not to the rest of your app: `globalCss` selectors are scoped to the importer.
 
 ```jsx
 <ReactSpreadsheetImport
@@ -246,6 +246,8 @@ The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` 
       // rsiSelectHeaderStep, rsiMatchColumnsStep and rsiValidationStep
       slotRecipes: {
         rsiUploadStep: { base: { dropzoneButton: { bg: "red" } } },
+        // Step indicators are blue by default; this makes them use the brand palette
+        steps: { base: { root: { colorPalette: "rsi" } } },
       },
     },
   }}
