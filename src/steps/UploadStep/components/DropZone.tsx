@@ -1,11 +1,35 @@
 import { Box, Button, Text } from "@chakra-ui/react"
-import { useDropzone } from "react-dropzone"
+import { type FileError, useDropzone } from "react-dropzone"
 import * as XLSX from "xlsx-ugnis"
 import { useState } from "react"
 import { useRsi } from "../../../hooks/useRsi"
 import { readFileAsync } from "../utils/readFilesAsync"
 import { useRsiStyles } from "../../../hooks/useRsiStyles"
 import { useToast } from "../../../components/Toaster"
+import type { Translations } from "../../../translationsRSIProps"
+
+// 1048576 -> "1 MB", 1536 -> "1.5 KB"
+const formatFileSize = (bytes: number) => {
+  const units = ["bytes", "KB", "MB", "GB"]
+  const exponent = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), units.length - 1)
+  const size = bytes / 1024 ** exponent
+  return `${exponent === 0 ? size : Number(size.toFixed(1))} ${units[exponent]}`
+}
+
+// react-dropzone's own messages list MIME types and byte counts, so explain the usual reasons in plain words
+const describeRejection = (error: FileError, translations: Translations, maxFileSize?: number) => {
+  const messages = translations.uploadStep.dropzone.fileRejection
+  switch (error.code) {
+    case "file-invalid-type":
+      return messages.invalidType
+    case "file-too-large":
+      return maxFileSize === undefined ? error.message : messages.tooLarge(formatFileSize(maxFileSize))
+    case "too-many-files":
+      return messages.tooManyFiles
+    default:
+      return error.message
+  }
+}
 
 type DropZoneProps = {
   onContinue: (data: XLSX.WorkBook, file: File) => void
@@ -33,7 +57,7 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
         toast({
           type: "error",
           title: `${fileRejection.file.name} ${translations.uploadStep.dropzone.errorToastDescription}`,
-          description: fileRejection.errors[0].message,
+          description: describeRejection(fileRejection.errors[0], translations, maxFileSize),
         })
       })
     },

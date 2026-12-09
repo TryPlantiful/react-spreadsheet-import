@@ -8,7 +8,13 @@ export const translations = {
     maxRecordsExceeded: (maxRecords: string) => `Too many records. Up to ${maxRecords} allowed`,
     dropzone: {
       title: "Upload .xlsx, .xls or .csv file",
-      errorToastDescription: "upload rejected",
+      errorToastDescription: "couldn't be uploaded",
+      // Shown under the toast title when a file is rejected, one per reason
+      fileRejection: {
+        invalidType: "Only .xlsx, .xls and .csv files can be uploaded.",
+        tooLarge: (maxFileSize: string) => `The file is too large. Files can be up to ${maxFileSize}.`,
+        tooManyFiles: "Only one file can be uploaded at a time.",
+      },
       activeDropzoneTitle: "Drop file here...",
       buttonTitle: "Select file",
       loadingTitle: "Processing...",
