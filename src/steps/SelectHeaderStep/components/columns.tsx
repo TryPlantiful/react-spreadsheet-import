@@ -1,11 +1,11 @@
-import { Column, FormatterProps, useRowSelection } from "react-data-grid"
+import { type Column, type RenderCellContentProps, useRowSelection } from "react-data-grid"
 import { Radio } from "@chakra-ui/react"
 import type { RawData } from "../../../types"
 
 const SELECT_COLUMN_KEY = "select-row"
 
-function SelectFormatter(props: FormatterProps<unknown>) {
-  const [isRowSelected, onRowSelectionChange] = useRowSelection()
+function SelectFormatter(props: RenderCellContentProps<unknown>) {
+  const { isRowSelected, onRowSelectionChange } = useRowSelection()
 
   return (
     <Radio
@@ -33,7 +33,7 @@ export const SelectColumn: Column<any, any> = {
   sortable: false,
   frozen: true,
   cellClass: "rdg-radio",
-  formatter: SelectFormatter,
+  renderCell: (props) => <SelectFormatter {...props} />,
 }
 
 export const generateSelectionColumns = (data: RawData[]) => {

@@ -1,4 +1,4 @@
-import { Column, useRowSelection } from "react-data-grid"
+import { type Column, type RenderCellContentProps, useRowSelection } from "react-data-grid"
 import { Box, Checkbox, Input, Switch, Tooltip } from "@chakra-ui/react"
 import type { Data, Fields } from "../../../types"
 import type { ChangeEvent } from "react"
@@ -13,6 +13,24 @@ function autoFocusAndSelect(input: HTMLInputElement | null) {
   input?.select()
 }
 
+function SelectRowCheckbox<Row>({ row }: RenderCellContentProps<Row>) {
+  const { isRowSelected, onRowSelectionChange } = useRowSelection()
+  return (
+    <Checkbox
+      bg="white"
+      aria-label="Select"
+      isChecked={isRowSelected}
+      onChange={(event) => {
+        onRowSelectionChange({
+          row,
+          checked: Boolean(event.target.checked),
+          isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
+        })
+      }}
+    />
+  )
+}
+
 export const generateColumns = <T extends string>(fields: Fields<T>): Column<Data<T> & Meta>[] => [
   {
     key: SELECT_COLUMN_KEY,
@@ -24,31 +42,14 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
     sortable: false,
     frozen: true,
     cellClass: "rdg-checkbox",
-    formatter: (props) => {
-      // eslint-disable-next-line  react-hooks/rules-of-hooks
-      const [isRowSelected, onRowSelectionChange] = useRowSelection()
-      return (
-        <Checkbox
-          bg="white"
-          aria-label="Select"
-          isChecked={isRowSelected}
-          onChange={(event) => {
-            onRowSelectionChange({
-              row: props.row,
-              checked: Boolean(event.target.checked),
-              isShiftClick: (event.nativeEvent as MouseEvent).shiftKey,
-            })
-          }}
-        />
-      )
-    },
+    renderCell: (props) => <SelectRowCheckbox {...props} />,
   },
   ...fields.map((column): Column<Data<T> & Meta> => ({
     key: column.key,
     name: column.label,
     minWidth: 150,
     resizable: true,
-    headerRenderer: () => (
+    renderHeaderCell: () => (
       <Box display="flex" gap={1} alignItems="center" position="relative">
         <Box flex={1} overflow="hidden" textOverflow="ellipsis">
           {column.label}
@@ -63,7 +64,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
       </Box>
     ),
     editable: column.fieldType.type !== "checkbox",
-    editor: ({ row, onRowChange, onClose }) => {
+    renderEditCell: ({ row, onRowChange, onClose }) => {
       let component
 
       switch (column.fieldType.type) {
@@ -98,10 +99,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>): Column<Dat
 
       return component
     },
-    editorOptions: {
-      editOnClick: true,
-    },
-    formatter: ({ row, onRowChange }) => {
+    renderCell: ({ row, onRowChange }) => {
       let component
 
       switch (column.fieldType.type) {
