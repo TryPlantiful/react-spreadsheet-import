@@ -147,11 +147,26 @@ const scopeSelectorParts = (scope: string, selector: string) =>
       return [`${scope} ${part}`]
     })
 
-const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject => {
+// Chakra's condition keys for breakpoints: md, mdOnly, mdDown and ranges such as smToLg. They become media queries.
+const isBreakpointCondition = (key: string, breakpoints: string[]) => {
+  const capitalize = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
+  return breakpoints.some(
+    (name) =>
+      key === name ||
+      key === `${name}Only` ||
+      key === `${name}Down` ||
+      breakpoints.some((max) => key === `${name}To${capitalize(max)}`),
+  )
+}
+
+const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string, breakpoints: string[]): StyleObject => {
   const scoped: StyleObject = {}
   for (const [selector, styles] of Object.entries(globalCss ?? {})) {
     if (!isStyleObject(styles)) addRule(scoped, selector, styles)
-    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope))
+    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints))
+    // At the top level, & in a condition such as md or _dark stands for no parent; scoped, it is the importer's root
+    else if (selector in rootConditions || isBreakpointCondition(selector, breakpoints))
+      addRule(scoped, scope, confineToRoot({ [selector]: styles }))
     else if (selector.startsWith("@")) addRule(scoped, selector, styles)
     else {
       const parts = scopeSelectorParts(scope, selector)
@@ -802,9 +817,10 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
     theme: withoutSlotOverrides(customTheme?.theme),
     globalCss: customTheme?.globalCss,
   })
+  const breakpoints = Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope) as SystemConfig["globalCss"],
+    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles

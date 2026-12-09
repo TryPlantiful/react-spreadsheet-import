@@ -177,6 +177,25 @@ describe("createRsiSystem", () => {
     expect(colors[colors.length - 1]).toBe("green")
   })
 
+  test("Applies top-level breakpoint and color-mode conditions to the importer's root", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      theme: { breakpoints: { tablet: "40em" } },
+      globalCss: {
+        md: { "& .rdg": { fontStyle: "italic" } },
+        tabletDown: { fontSize: "14px", "& ~ *": { display: "none" } },
+        _dark: { "& .rdg": { color: "white" } },
+      },
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    // Chakra resolves breakpoint keys to media queries, md at 48rem and tabletDown just below 40em
+    expect(root).toMatchObject({
+      "@media screen and (min-width: 48rem)": { "& .rdg": { fontStyle: "italic" } },
+      "@media screen and (max-width: 39.9975rem)": { fontSize: "14px" },
+      ".dark &": { "& .rdg": { color: "var(--chakra-colors-white)" } },
+    })
+    expect(JSON.stringify(root)).not.toContain("~")
+  })
+
   test("Ignores slots in overrides of existing slot recipes", () => {
     const system = createRsiSystem("rsi-root-a", {
       theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },
