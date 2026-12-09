@@ -7,8 +7,12 @@ import { rsiRootClassName } from "../theme"
 
 export const RsiContext = createContext({} as any)
 
-export const useRsi = <T extends string>() =>
-  useContext<MarkRequired<RsiProps<T>, keyof typeof defaultRSIProps> & { translations: Translations }>(RsiContext)
+type RsiContextValue<T extends string> = MarkRequired<RsiProps<T>, keyof typeof defaultRSIProps> & {
+  translations: Translations
+}
+
+// The explicit return type keeps declaration emit from inlining ts-essentials' internal DeepReadonly helpers
+export const useRsi = <T extends string>(): RsiContextValue<T> => useContext<RsiContextValue<T>>(RsiContext)
 
 // The class names of the importer instance's root elements: rsi-root and a class of the instance's own, to which its
 // Chakra system is scoped. Every element the importer portals out must carry them.

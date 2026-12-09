@@ -191,15 +191,12 @@ importers:
         specifier: 20.2.1
         version: 20.2.1(@types/react@19.3.3)(react@19.3.1)
       react-icons:
-        specifier: 4.11.0
-        version: 4.11.0(react@19.3.1)
+        specifier: 5.7.0
+        version: 5.7.0(react@19.3.1)
       ts-essentials:
-        specifier: 9.3.2
-        version: 9.3.2(typescript@6.0.3)
+        specifier: 10.2.1
+        version: 10.2.1(typescript@6.0.3)
     devDependencies:
-      '@babel/core':
-        specifier: 7.29.6
-        version: 7.29.6(supports-color@8.1.1)
       '@emotion/jest':
         specifier: 11.14.2
         version: 11.14.2(@types/jest@30.0.0)
@@ -3859,8 +3856,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-icons@4.11.0:
-    resolution: {integrity: sha512-V+4khzYcE5EBk/BvcuYRq6V/osf11ODUM2J8hg2FDSswRrGvqiYUYPRy4OdrWaQOBj4NcpJfmHZLNaD+VH0TyA==}
+  react-icons@5.7.0:
+    resolution: {integrity: sha512-LBLy340Rzqy6+/yVhZKT3B/QpP1BZaesGqasf09HPOBzRarcDIFH0WwXlXQfE7q7ipxK4MSiC5DIBWURCny6fw==}
     peerDependencies:
       react: '*'
 
@@ -4212,10 +4209,13 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
-  ts-essentials@9.3.2:
-    resolution: {integrity: sha512-JxKJzuWqH1MmH4ZFHtJzGEhkfN3QvVR3C3w+4BIoWeoY68UVVoA2Np/Bca9z0IPSErVCWhv439aT0We4Dks8kQ==}
+  ts-essentials@10.2.1:
+    resolution: {integrity: sha512-+Id1fRkuir+CsgK2x04/icS2b4V1hQmq7ObzIrDjhN0ozfRYivnP7aaKMVJfLApQm0trjR39A6NIMVchiB9Erw==}
     peerDependencies:
-      typescript: '>=4.1.0'
+      typescript: '>=4.5.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   ts-jest@29.4.15:
     resolution: {integrity: sha512-s2qmEUYFRqbjz1wv0EmccNPVOb45HOFpFuhzQJLKShYVisuTbCFPIIAIV2EuK5rIxb4BejLDbH7dnBZfYjybUQ==}
@@ -8748,7 +8748,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  react-icons@4.11.0(react@19.3.1):
+  react-icons@5.7.0(react@19.3.1):
     dependencies:
       react: 19.3.1
 
@@ -9198,8 +9198,8 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  ts-essentials@9.3.2(typescript@6.0.3):
-    dependencies:
+  ts-essentials@10.2.1(typescript@6.0.3):
+    optionalDependencies:
       typescript: 6.0.3
 
   ts-jest@29.4.15(@babel/core@7.29.6(supports-color@8.1.1))(@jest/transform@29.7.0(supports-color@8.1.1))(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.6(supports-color@8.1.1))(supports-color@8.1.1))(esbuild@0.28.2)(jest-util@29.7.0)(jest@30.5.2(@types/node@26.6.11)(babel-plugin-macros@3.1.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@26.6.11)(typescript@6.0.3)))(typescript@6.0.3):
