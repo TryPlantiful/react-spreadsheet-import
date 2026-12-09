@@ -30,7 +30,7 @@
     "lint:fix": "eslint \"src/**/*.{ts,tsx}\" --fix",
     "start": "storybook dev --ci -p 6006",
     "test:e2e": "playwright test",
-    "test:unit": "jest",
+    "test:unit": "vitest run",
     "ts": "tsc"
   },
   "repository": {
@@ -69,12 +69,9 @@
     "lodash": "4.18.1",
     "react-data-grid": "7.0.0-beta.64",
     "react-dropzone": "20.2.1",
-    "react-icons": "4.11.0",
-    "ts-essentials": "9.3.2"
+    "react-icons": "5.7.0"
   },
   "devDependencies": {
-    "@babel/core": "7.29.17",
-    "@emotion/jest": "11.14.2",
     "@eslint/compat": "2.1.1",
     "@playwright/test": "1.65.2",
     "@storybook/addon-links": "11.0.3",
@@ -84,7 +81,6 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.14",
-    "@types/jest": "30.0.0",
     "@types/js-levenshtein": "1.1.3",
     "@types/lodash": "4.17.28",
     "@types/node": "^26.6.11",
@@ -96,9 +92,7 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
-    "jest": "30.5.2",
-    "jest-environment-jsdom": "30.5.2",
-    "jest-watch-typeahead": "3.0.1",
+    "jsdom": "31.0.1",
     "lint-staged": "17.5.1",
     "prettier": "3.10.2",
     "prop-types": "15.8.1",
@@ -107,10 +101,11 @@
     "react-select-event": "5.5.1",
     "rollup": "4.70.0",
     "storybook": "11.0.3",
-    "ts-jest": "29.4.15",
     "typescript": "6.0.3",
+    "typescript-7": "npm:typescript@7.0.2",
     "typescript-eslint": "8.75.0",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{ts,tsx}": "eslint",
@@ -121,49 +116,5 @@
     "trailingComma": "all",
     "semi": false,
     "printWidth": 120
-  },
-  "jest": {
-    "preset": "ts-jest",
-    "testEnvironment": "jsdom",
-    "moduleFileExtensions": [
-      "ts",
-      "tsx",
-      "js",
-      "jsx",
-      "mjs"
-    ],
-    "transform": {
-      "^.+\\.(ts|tsx|mjs)$": [
-        "ts-jest",
-        {
-          "tsconfig": "tsconfig.json"
-        }
-      ],
-      "[/\\\\]react-data-grid[/\\\\]lib[/\\\\].+\\.js$": [
-        "ts-jest",
-        {
-          "tsconfig": {
-            "allowJs": true
-          }
-        }
-      ]
-    },
-    "moduleNameMapper": {
-      "\\.css$": "<rootDir>/src/tests/styleStub.ts",
-      "~/(.*)": "<rootDir>/src/$1"
-    },
-    "modulePathIgnorePatterns": [
-      "<rootDir>/e2e/"
-    ],
-    "transformIgnorePatterns": [
-      "[/\\\\]node_modules[/\\\\](?!\\.pnpm[/\\\\]react-data-grid@|react-data-grid[/\\\\]).+\\.(js|jsx|mjs)$"
-    ],
-    "setupFiles": [
-      "./src/tests/setup.ts"
-    ],
-    "watchPlugins": [
-      "jest-watch-typeahead/filename",
-      "jest-watch-typeahead/testname"
-    ]
   }
 }

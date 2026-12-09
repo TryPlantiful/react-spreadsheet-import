@@ -26,7 +26,7 @@ jobs:
       - run: pnpm audit --audit-level critical
       - run: pnpm run lint
       - run: pnpm run ts
-      - run: pnpm run test:unit --runInBand
+      - run: pnpm run test:unit
       - run: pnpm run build
       - run: pnpm pack --pack-destination package
       - run: bash scripts/check-package.sh package/react-spreadsheet-import-*.tgz

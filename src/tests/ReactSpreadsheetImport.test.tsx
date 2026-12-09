@@ -1,4 +1,3 @@
-import "@testing-library/jest-dom"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import selectEvent from "react-select-event"
@@ -10,7 +9,7 @@ import type { Data } from "../types"
 
 test("Close modal", async () => {
   let isOpen = true
-  const onClose = jest.fn(() => {
+  const onClose = vi.fn(() => {
     isOpen = !isOpen
   })
   const { getByText, getByLabelText } = render(
@@ -35,7 +34,7 @@ const reviewFields = [
 type ReviewFieldKey = (typeof reviewFields)[number]["key"]
 
 test("reviews the latest confirmed columns after returning to matching", async () => {
-  const matchColumnsStepHook = jest.fn(async (rows: Data<ReviewFieldKey>[]) =>
+  const matchColumnsStepHook = vi.fn(async (rows: Data<ReviewFieldKey>[]) =>
     rows.map((row) => ({ ...row, email: "From hook" })),
   )
   render(
@@ -101,7 +100,7 @@ test("keeps the full grid when starting in mapped-only review without a confirma
 })
 
 test("warns about zero mappings before checking for unmatched required fields", async () => {
-  const matchColumnsStepHook = jest.fn(async (rows) => rows)
+  const matchColumnsStepHook = vi.fn(async (rows) => rows)
   const fields = [
     { ...reviewFields[0], validations: [{ rule: "required" }] },
     reviewFields[1],
@@ -126,7 +125,7 @@ test("warns about zero mappings before checking for unmatched required fields", 
 })
 
 test("preserves built-in validation and hook errors on hidden fields", async () => {
-  const onSubmit = jest.fn()
+  const onSubmit = vi.fn()
   const fields = [
     reviewFields[0],
     reviewFields[1],
