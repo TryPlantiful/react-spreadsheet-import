@@ -52,6 +52,9 @@ test("Dropping two files continues with the first and rejects the second", async
 
   const toast = await screen.findByText("second.csv upload rejected", undefined, { timeout: 5000 })
   expect(toast.parentElement).toHaveTextContent("Too many files")
+  // The open dialog hides the rest of the page from assistive technology, but not the toasts
+  expect(toast.closest("[aria-live]")).toBeInTheDocument()
+  expect(toast.closest("[aria-hidden=true]")).toBeNull()
   await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1), { timeout: 5000 })
   expect(onContinue.mock.calls[0][1]).toBe(first)
 })

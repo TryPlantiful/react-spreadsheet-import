@@ -56,8 +56,9 @@ const ToastIcon = ({ type }: { type?: string }) => {
   )
 }
 
+// The open dialog hides the rest of the page from assistive technology, except live regions like this one
 export const Toaster = ({ toaster }: { toaster: CreateToasterReturn }) => (
-  <RsiPortal>
+  <RsiPortal data-live-announcer="">
     <ChakraToaster toaster={toaster}>
       {(toast) => (
         <Toast.Root>
