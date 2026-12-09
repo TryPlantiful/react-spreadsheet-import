@@ -32,6 +32,11 @@ jobs:
       - run: bash scripts/check-package.sh package/react-spreadsheet-import-*.tgz
       - run: pnpm exec playwright install --with-deps
       - run: pnpm run test:e2e
+      # Consumers install on older Node than this repo develops on; engines.node must not lock them out
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      - run: bash scripts/check-consumer-engines.sh package/react-spreadsheet-import-*.tgz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
