@@ -1,20 +1,22 @@
-import { ChakraProvider, extendTheme } from "@chakra-ui/react"
-import { createContext } from "react"
+import { ChakraProvider, LocaleProvider } from "@chakra-ui/react"
+import { useId, useMemo, useState } from "react"
 import type { RsiProps } from "../types"
-import type { CustomTheme } from "../theme"
-
-export const RsiContext = createContext({} as any)
+import { createRsiSystem, rsiRootClassName, type CustomTheme } from "../theme"
+import { createRsiToaster, Toaster, ToasterContext } from "./Toaster"
+import { RsiContext, RsiRootClassNameContext } from "../hooks/useRsi"
 
 type ProvidersProps<T extends string> = {
   children: React.ReactNode
-  theme: CustomTheme
+  // Theme overrides merged into the default theme
+  theme?: CustomTheme
   rsiValues: RsiProps<T>
 }
 
-export const rootId = "chakra-modal-rsi"
-
 export const Providers = <T extends string>({ children, theme, rsiValues }: ProvidersProps<T>) => {
-  const mergedTheme = extendTheme(theme)
+  // Each importer scopes its Chakra system to a class of its own, so importers with different themes don't clash
+  const instanceClassName = `${rsiRootClassName}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
+  const system = useMemo(() => createRsiSystem(instanceClassName, theme), [instanceClassName, theme])
+  const [toaster] = useState(createRsiToaster)
 
   if (!rsiValues.fields) {
     throw new Error("Fields must be provided to react-spreadsheet-import")
@@ -22,12 +24,16 @@ export const Providers = <T extends string>({ children, theme, rsiValues }: Prov
 
   return (
     <RsiContext.Provider value={rsiValues}>
-      <ChakraProvider>
-        {/* cssVarsRoot used to override RSI defaultTheme but not the rest of chakra defaultTheme */}
-        <ChakraProvider cssVarsRoot={`#${rootId}`} theme={mergedTheme}>
-          {children}
+      <RsiRootClassNameContext.Provider value={`${rsiRootClassName} ${instanceClassName}`}>
+        <ChakraProvider value={system}>
+          <LocaleProvider locale={rsiValues.rtl ? "ar" : "en-US"}>
+            <ToasterContext.Provider value={toaster}>
+              {children}
+              <Toaster toaster={toaster} />
+            </ToasterContext.Provider>
+          </LocaleProvider>
         </ChakraProvider>
-      </ChakraProvider>
+      </RsiRootClassNameContext.Provider>
     </RsiContext.Provider>
   )
 }

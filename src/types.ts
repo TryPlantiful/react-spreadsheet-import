@@ -3,6 +3,7 @@ import type { DeepReadonly } from "ts-essentials"
 import type { TranslationsRSIProps } from "./translationsRSIProps"
 import type { Columns } from "./steps/MatchColumnsStep/MatchColumnsStep"
 import type { StepState } from "./steps/UploadFlow"
+import type { CustomTheme } from "./theme"
 
 export type RsiProps<T extends string> = {
   // Is modal visible.
@@ -31,8 +32,8 @@ export type RsiProps<T extends string> = {
   showOnlyMappedColumnsInReview?: boolean
   // Translations for each text
   translations?: TranslationsRSIProps
-  // Theme configuration passed to underlying Chakra-UI
-  customTheme?: object
+  // Chakra UI 3 system config, merged into the importer's default theme
+  customTheme?: CustomTheme
   // Specifies maximum number of rows for a single import
   maxRecords?: number
   // Maximum upload filesize (in bytes)

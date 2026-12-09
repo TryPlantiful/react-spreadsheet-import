@@ -1,12 +1,36 @@
-import { Box, Button, Text, useStyleConfig, useToast } from "@chakra-ui/react"
-import { useDropzone } from "react-dropzone"
+import { Box, Button, Text } from "@chakra-ui/react"
+import { type FileError, useDropzone } from "react-dropzone"
 import * as XLSX from "@e965/xlsx"
 import { useState } from "react"
-import { getDropZoneBorder } from "../utils/getDropZoneBorder"
 import { useRsi } from "../../../hooks/useRsi"
 import { readFileAsync } from "../utils/readFilesAsync"
+import { useRsiStyles } from "../../../hooks/useRsiStyles"
+import { useToast } from "../../../components/Toaster"
+import type { Translations } from "../../../translationsRSIProps"
 import { keepCsvErrorsAsText } from "../../../utils/keepCsvErrorsAsText"
-import type { themeOverrides } from "../../../theme"
+
+// 1048576 -> "1 MB", 1536 -> "1.5 KB"
+const formatFileSize = (bytes: number) => {
+  const units = ["bytes", "KB", "MB", "GB"]
+  const exponent = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), units.length - 1)
+  const size = bytes / 1024 ** exponent
+  return `${exponent === 0 ? size : Number(size.toFixed(1))} ${units[exponent]}`
+}
+
+// react-dropzone's own messages list MIME types and byte counts, so explain the usual reasons in plain words
+const describeRejection = (error: FileError, translations: Translations, maxFileSize?: number) => {
+  const messages = translations.uploadStep.dropzone.fileRejection
+  switch (error.code) {
+    case "file-invalid-type":
+      return messages.invalidType
+    case "file-too-large":
+      return maxFileSize === undefined ? error.message : messages.tooLarge(formatFileSize(maxFileSize))
+    case "too-many-files":
+      return messages.tooManyFiles
+    default:
+      return error.message
+  }
+}
 
 type DropZoneProps = {
   onContinue: (data: XLSX.WorkBook, file: File) => void
@@ -15,7 +39,7 @@ type DropZoneProps = {
 
 export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
   const { translations, maxFileSize, dateFormat, parseRaw } = useRsi()
-  const styles = useStyleConfig("UploadStep") as (typeof themeOverrides)["components"]["UploadStep"]["baseStyle"]
+  const styles = useRsiStyles("rsiUploadStep")
   const toast = useToast()
   const [loading, setLoading] = useState(false)
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
@@ -32,12 +56,9 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
       setLoading(false)
       fileRejections.forEach((fileRejection) => {
         toast({
-          status: "error",
-          variant: "left-accent",
-          position: "bottom-left",
+          type: "error",
           title: `${fileRejection.file.name} ${translations.uploadStep.dropzone.errorToastDescription}`,
-          description: fileRejection.errors[0].message,
-          isClosable: true,
+          description: describeRejection(fileRejection.errors[0], translations, maxFileSize),
         })
       })
     },
@@ -60,7 +81,7 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
   return (
     <Box
       {...getRootProps()}
-      {...getDropZoneBorder(styles.dropZoneBorder)}
+      css={styles.dropzone}
       width="100%"
       display="flex"
       justifyContent="center"
@@ -70,13 +91,13 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
     >
       <input {...getInputProps()} data-testid="rsi-dropzone" />
       {isDragActive ? (
-        <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.activeDropzoneTitle}</Text>
+        <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.activeDropzoneTitle}</Text>
       ) : loading || isLoading ? (
-        <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.loadingTitle}</Text>
+        <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.loadingTitle}</Text>
       ) : (
         <>
-          <Text sx={styles.dropzoneText}>{translations.uploadStep.dropzone.title}</Text>
-          <Button sx={styles.dropzoneButton} onClick={open}>
+          <Text css={styles.dropzoneText}>{translations.uploadStep.dropzone.title}</Text>
+          <Button css={styles.dropzoneButton} onClick={open}>
             {translations.uploadStep.dropzone.buttonTitle}
           </Button>
         </>

@@ -31,6 +31,18 @@ if (typeof window !== "undefined") {
 
   Element.prototype.setPointerCapture ??= () => {}
 
+  // jsdom has no PointerEvent, which Chakra's (Zag) press handling constructs
+  window.PointerEvent ??= class PointerEvent extends MouseEvent {
+    pointerId: number
+    pointerType: string
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init)
+      this.pointerId = init.pointerId ?? 0
+      this.pointerType = init.pointerType ?? ""
+    }
+  } as typeof window.PointerEvent
+
   // react-data-grid queries with a leading CSS nesting selector (`& > ...`), which jsdom can't parse.
   // At the top level of a selector, `&` matches the same element as `:scope`.
   const toScopeSelector = (selectors: string) => selectors.replace(/^\s*&/, ":scope")

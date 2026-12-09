@@ -1,6 +1,9 @@
+// A dashed border with longer dashes than CSS `border-style: dashed` draws
 export const getDropZoneBorder = (color: string) => {
+  const dashes = (angle: number) =>
+    `repeating-linear-gradient(${angle}deg, ${color}, ${color} 10px, transparent 10px, transparent 20px, ${color} 20px)`
   return {
-    bgGradient: `repeating-linear(0deg, ${color}, ${color} 10px, transparent 10px, transparent 20px, ${color} 20px), repeating-linear-gradient(90deg, ${color}, ${color} 10px, transparent 10px, transparent 20px, ${color} 20px), repeating-linear-gradient(180deg, ${color}, ${color} 10px, transparent 10px, transparent 20px, ${color} 20px), repeating-linear-gradient(270deg, ${color}, ${color} 10px, transparent 10px, transparent 20px, ${color} 20px)`,
+    bgImage: [0, 90, 180, 270].map(dashes).join(", "),
     backgroundSize: "2px 100%, 100% 2px, 2px 100% , 100% 2px",
     backgroundPosition: "0 0, 0 0, 100% 0, 0 100%",
     backgroundRepeat: "no-repeat",

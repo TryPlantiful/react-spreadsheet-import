@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Box, Button, Heading, ModalBody, Switch, useStyleConfig, useToast } from "@chakra-ui/react"
+import { Box, Button, Dialog, Heading, Switch } from "@chakra-ui/react"
 import { ContinueButton } from "../../components/ContinueButton"
 import { useRsi } from "../../hooks/useRsi"
 import type { Meta } from "./types"
@@ -8,7 +8,8 @@ import { generateColumns } from "./components/columns"
 import { Table } from "../../components/Table"
 import { SubmitDataAlert } from "../../components/Alerts/SubmitDataAlert"
 import type { Data, Fields } from "../../types"
-import type { themeOverrides } from "../../theme"
+import { useRsiStyles } from "../../hooks/useRsiStyles"
+import { useToast } from "../../components/Toaster"
 import type { CellMouseArgs, RowsChangeData } from "react-data-grid"
 
 type Props<T extends string> = {
@@ -20,9 +21,8 @@ type Props<T extends string> = {
 
 export const ValidationStep = <T extends string>({ initialData, file, visibleFields, onBack }: Props<T>) => {
   const { translations, fields, onClose, onSubmit, rowHook, tableHook } = useRsi<T>()
-  const styles = useStyleConfig(
-    "ValidationStep",
-  ) as (typeof themeOverrides)["components"]["ValidationStep"]["baseStyle"]
+  const styles = useRsiStyles("rsiValidationStep")
+  const modalStyles = useRsiStyles("rsiModal")
   const toast = useToast()
 
   const [data, setData] = useState<(Data<T> & Meta)[]>(initialData)
@@ -117,12 +117,9 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
         })
         .catch((err: Error) => {
           toast({
-            status: "error",
-            variant: "left-accent",
-            position: "bottom-left",
+            type: "error",
             title: `${translations.alerts.submitError.title}`,
             description: err?.message || `${translations.alerts.submitError.defaultMessage}`,
-            isClosable: true,
           })
         })
         .finally(() => {
@@ -149,21 +146,18 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
   return (
     <>
       <SubmitDataAlert isOpen={showSubmitAlert} onClose={() => setShowSubmitAlert(false)} onConfirm={submitData} />
-      <ModalBody pb={0}>
+      <Dialog.Body css={modalStyles.body} pb={0}>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb="2rem" flexWrap="wrap" gap="8px">
-          <Heading sx={styles.heading}>{translations.validationStep.title}</Heading>
+          <Heading css={styles.heading}>{translations.validationStep.title}</Heading>
           <Box display="flex" gap="16px" alignItems="center" flexWrap="wrap">
             <Button variant="outline" size="sm" onClick={deleteSelectedRows}>
               {translations.validationStep.discardButtonTitle}
             </Button>
-            <Switch
-              display="flex"
-              alignItems="center"
-              isChecked={filterByErrors}
-              onChange={() => setFilterByErrors(!filterByErrors)}
-            >
-              {translations.validationStep.filterSwitchTitle}
-            </Switch>
+            <Switch.Root checked={filterByErrors} onCheckedChange={() => setFilterByErrors(!filterByErrors)}>
+              <Switch.HiddenInput />
+              <Switch.Control />
+              <Switch.Label>{translations.validationStep.filterSwitchTitle}</Switch.Label>
+            </Switch.Root>
           </Box>
         </Box>
         <Table
@@ -184,7 +178,7 @@ export const ValidationStep = <T extends string>({ initialData, file, visibleFie
             ),
           }}
         />
-      </ModalBody>
+      </Dialog.Body>
       <ContinueButton
         isLoading={isSubmitting}
         onContinue={onContinue}

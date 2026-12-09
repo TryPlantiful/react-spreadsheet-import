@@ -66,6 +66,6 @@ test("discards selected rows and filters rows with errors", async ({ page }) => 
   await page.getByRole("button", { name: "Discard selected rows" }).click()
   await expect(dataRows).toHaveCount(3)
 
-  await page.locator("label.chakra-switch", { hasText: "Show only rows with errors" }).click()
+  await page.locator(".chakra-switch__root", { hasText: "Show only rows with errors" }).click()
   await expect(dataRows).toHaveCount(1)
 })

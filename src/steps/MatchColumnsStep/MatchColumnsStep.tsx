@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { useToast } from "@chakra-ui/react"
+import { useToast } from "../../components/Toaster"
 import { UserTableColumn } from "./components/UserTableColumn"
 import { useRsi } from "../../hooks/useRsi"
 import { TemplateColumn } from "./components/TemplateColumn"
@@ -99,12 +99,9 @@ export const MatchColumnsStep = <T extends string>({
             return setColumn(column, field, data, autoMapSelectValues)
           } else if (index === existingFieldIndex) {
             toast({
-              status: "warning",
-              variant: "left-accent",
-              position: "bottom-left",
+              type: "warning",
               title: translations.matchColumnsStep.duplicateColumnWarningTitle,
               description: translations.matchColumnsStep.duplicateColumnWarningDescription,
-              isClosable: true,
             })
             return setColumn(column)
           } else {

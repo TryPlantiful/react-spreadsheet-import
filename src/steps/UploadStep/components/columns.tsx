@@ -1,7 +1,8 @@
 import type { Column } from "react-data-grid"
-import { Box, Tooltip } from "@chakra-ui/react"
+import { Box } from "@chakra-ui/react"
 import type { Fields } from "../../../types"
 import { CgInfo } from "react-icons/cg"
+import { Tooltip } from "../../../components/Tooltip"
 
 export const generateColumns = <T extends string>(fields: Fields<T>) =>
   fields.map((column): Column<any> => ({
@@ -14,7 +15,7 @@ export const generateColumns = <T extends string>(fields: Fields<T>) =>
           {column.label}
         </Box>
         {column.description && (
-          <Tooltip placement="top" hasArrow label={column.description}>
+          <Tooltip content={column.description}>
             <Box flex={"0 0 auto"}>
               <CgInfo size="16px" />
             </Box>

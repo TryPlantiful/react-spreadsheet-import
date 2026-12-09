@@ -1,11 +1,11 @@
 import type XLSX from "@e965/xlsx"
-import { Box, Heading, ModalBody, Text, useStyleConfig } from "@chakra-ui/react"
+import { Box, Dialog, Heading, Text } from "@chakra-ui/react"
 import { DropZone } from "./components/DropZone"
 import { useRsi } from "../../hooks/useRsi"
 import { ExampleTable } from "./components/ExampleTable"
 import { useCallback, useState } from "react"
 import { FadingOverlay } from "./components/FadingOverlay"
-import type { themeOverrides } from "../../theme"
+import { useRsiStyles } from "../../hooks/useRsiStyles"
 
 type UploadProps = {
   onContinue: (data: XLSX.WorkBook, file: File) => Promise<void>
@@ -13,7 +13,8 @@ type UploadProps = {
 
 export const UploadStep = ({ onContinue }: UploadProps) => {
   const [isLoading, setIsLoading] = useState(false)
-  const styles = useStyleConfig("UploadStep") as (typeof themeOverrides)["components"]["UploadStep"]["baseStyle"]
+  const styles = useRsiStyles("rsiUploadStep")
+  const modalStyles = useRsiStyles("rsiModal")
   const { translations, fields } = useRsi()
   const handleOnContinue = useCallback(
     async (data: XLSX.WorkBook, file: File) => {
@@ -24,15 +25,15 @@ export const UploadStep = ({ onContinue }: UploadProps) => {
     [onContinue],
   )
   return (
-    <ModalBody>
-      <Heading sx={styles.heading}>{translations.uploadStep.title}</Heading>
-      <Text sx={styles.title}>{translations.uploadStep.manifestTitle}</Text>
-      <Text sx={styles.subtitle}>{translations.uploadStep.manifestDescription}</Text>
-      <Box sx={styles.tableWrapper}>
+    <Dialog.Body css={modalStyles.body}>
+      <Heading css={styles.heading}>{translations.uploadStep.title}</Heading>
+      <Text css={styles.title}>{translations.uploadStep.manifestTitle}</Text>
+      <Text css={styles.subtitle}>{translations.uploadStep.manifestDescription}</Text>
+      <Box css={styles.tableWrapper}>
         <ExampleTable fields={fields} />
         <FadingOverlay />
       </Box>
       <DropZone onContinue={handleOnContinue} isLoading={isLoading} />
-    </ModalBody>
+    </Dialog.Body>
   )
 }

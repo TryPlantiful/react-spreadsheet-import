@@ -1,8 +1,8 @@
 import { Select } from "chakra-react-select"
 import type { SelectOption } from "../../types"
-import { customComponents } from "./MenuPortal"
-import { useStyleConfig } from "@chakra-ui/react"
-import type { Styles } from "../../steps/MatchColumnsStep/components/ColumnGrid"
+import { closeMenuOnScroll, customComponents } from "./MenuPortal"
+import { matchColumnSelectStyles } from "./styles"
+
 interface Props {
   onChange: (value: SelectOption | null) => void
   value?: SelectOption
@@ -11,20 +11,16 @@ interface Props {
   name?: string
 }
 
-export const MatchColumnSelect = ({ onChange, value, options, placeholder, name }: Props) => {
-  const styles = useStyleConfig("MatchColumnsStep") as Styles
-  return (
-    <Select<SelectOption, false>
-      value={value || null}
-      colorScheme="gray"
-      useBasicStyles
-      onChange={onChange}
-      placeholder={placeholder}
-      options={options}
-      chakraStyles={styles.select}
-      menuPosition="fixed"
-      components={customComponents}
-      aria-label={name}
-    />
-  )
-}
+export const MatchColumnSelect = ({ onChange, value, options, placeholder, name }: Props) => (
+  <Select<SelectOption, false>
+    value={value || null}
+    onChange={onChange}
+    placeholder={placeholder}
+    options={options}
+    chakraStyles={matchColumnSelectStyles}
+    menuPosition="fixed"
+    closeMenuOnScroll={closeMenuOnScroll}
+    components={customComponents}
+    aria-label={name}
+  />
+)

@@ -1,9 +1,8 @@
-import { Box, Flex, IconButton, Text, useStyleConfig } from "@chakra-ui/react"
+import { Box, Flex, IconButton, Text } from "@chakra-ui/react"
 import { CgClose, CgUndo } from "react-icons/cg"
 import type { Column } from "../MatchColumnsStep"
 import { ColumnType } from "../MatchColumnsStep"
-import { dataAttr } from "@chakra-ui/utils"
-import type { Styles } from "./ColumnGrid"
+import { useRsiStyles } from "../../../hooks/useRsiStyles"
 import type { RawData } from "../../../types"
 
 type UserTableColumnProps<T extends string> = {
@@ -14,7 +13,7 @@ type UserTableColumnProps<T extends string> = {
 }
 
 export const UserTableColumn = <T extends string>(props: UserTableColumnProps<T>) => {
-  const styles = useStyleConfig("MatchColumnsStep") as Styles
+  const styles = useRsiStyles("rsiMatchColumnsStep")
   const {
     column: { header, index, type },
     entries,
@@ -25,27 +24,35 @@ export const UserTableColumn = <T extends string>(props: UserTableColumnProps<T>
   return (
     <Box>
       <Flex px={6} justifyContent="space-between" alignItems="center" mb={4}>
-        <Text sx={styles.userTable.header} data-ignored={dataAttr(isIgnored)}>
+        <Text css={styles.userTableHeader} data-ignored={isIgnored ? "" : undefined}>
           {header}
         </Text>
         {type === ColumnType.ignored ? (
           <IconButton
             aria-label="Ignore column"
-            icon={<CgUndo />}
+            size="xs"
+            variant="subtle"
+            colorPalette="gray"
+            css={styles.ignoreButton}
             onClick={() => onRevertIgnore(index)}
-            {...styles.userTable.ignoreButton}
-          />
+          >
+            <CgUndo />
+          </IconButton>
         ) : (
           <IconButton
             aria-label="Ignore column"
-            icon={<CgClose />}
+            size="xs"
+            variant="subtle"
+            colorPalette="gray"
+            css={styles.ignoreButton}
             onClick={() => onIgnore(index)}
-            {...styles.userTable.ignoreButton}
-          />
+          >
+            <CgClose />
+          </IconButton>
         )}
       </Flex>
       {entries.map((entry, index) => (
-        <Text key={(entry || "") + index} sx={styles.userTable.cell} data-ignored={dataAttr(isIgnored)}>
+        <Text key={(entry || "") + index} css={styles.userTableCell} data-ignored={isIgnored ? "" : undefined}>
           {entry}
         </Text>
       ))}

@@ -50,11 +50,44 @@ test("Dropping two files continues with the first and rejects the second", async
     target: { files: [first, second] },
   })
 
-  // Providers nests two ChakraProviders, so each toast renders twice
-  const [toast] = await screen.findAllByText("second.csv upload rejected", undefined, { timeout: 5000 })
-  expect(toast.parentElement).toHaveTextContent("Too many files")
+  const toast = await screen.findByText("second.csv couldn't be uploaded", undefined, { timeout: 5000 })
+  expect(toast.parentElement).toHaveTextContent("Only one file can be uploaded at a time.")
+  // The open dialog hides the rest of the page from assistive technology, but not the toasts
+  const region = toast.closest("[aria-live]")
+  expect(region).toHaveAttribute("role", "region")
+  expect(region).toHaveAttribute("aria-live", "polite")
+  expect(toast.closest("[aria-hidden=true]")).toBeNull()
+  expect(toast.closest("[inert]")).toBeNull()
   await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1), { timeout: 5000 })
   expect(onContinue.mock.calls[0][1]).toBe(first)
+})
+
+test.each([
+  [
+    "a file of another type",
+    new File(["hello"], "notes.txt", { type: "text/plain" }),
+    {},
+    "Only .xlsx, .xls and .csv files can be uploaded.",
+  ],
+  [
+    "a file over maxFileSize",
+    new File(["name\n" + "x".repeat(2048)], "big.csv", { type: "text/csv" }),
+    { maxFileSize: 1536 },
+    "The file is too large. Files can be up to 1.5 KB.",
+  ],
+])("Explains in plain words why %s is rejected", async (_, file, props, message) => {
+  render(
+    <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, ...props }}>
+      <ModalWrapper isOpen={true} onClose={() => {}}>
+        <UploadStep onContinue={jest.fn()} />
+      </ModalWrapper>
+    </Providers>,
+  )
+
+  fireEvent.drop(screen.getByTestId("rsi-dropzone"), { target: { files: [file] } })
+
+  const toast = await screen.findByText(`${file.name} couldn't be uploaded`, undefined, { timeout: 5000 })
+  expect(toast.parentElement).toHaveTextContent(message)
 })
 
 test("Should call uploadStepHook on file upload", async () => {

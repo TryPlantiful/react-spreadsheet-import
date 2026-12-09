@@ -199,8 +199,8 @@ Common date-time formats can be viewed [here](https://docs.sheetjs.com/docs/csf/
   allowInvalidSubmit?: boolean
   // Translations for each text. See customisation bellow
   translations?: object
-  // Theme configuration passed to underlying Chakra-UI. See customisation bellow
-  customTheme?: object
+  // Chakra UI 3 theme overrides merged into the default theme. See customisation bellow
+  customTheme?: CustomTheme
   // Specifies maximum number of rows for a single import
   maxRecords?: number
   // Maximum upload filesize (in bytes)
@@ -225,38 +225,7 @@ With `showOnlyMappedColumnsInReview`, the review grid includes every confirmed m
 
 ### Customising styles (colors, fonts)
 
-You can see default theme we use [here](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts). Your override should match this object's structure.
-
-There are 3 ways you can style the component:
-
-1.) Change theme colors globally
-
-```jsx
-    <ReactSpreadsheetImport
-        {...mockRsiValues}
-        isOpen={isOpen}
-        onClose={onClose}
-        onSubmit={setData}
-        customTheme={{
-          colors: {
-            background: 'white',
-            ...
-            rsi: {
-              // your brand colors should go here
-              50: '...'
-              ...
-              500: 'teal',
-              ...
-              900: "...",
-            },
-          },
-        }}
-      />
-```
-
-<img width="1189" alt="Screenshot 2022-04-13 at 10 24 34" src="https://user-images.githubusercontent.com/5903616/163123718-15c05ad8-243b-4a81-8141-c47216047468.png">
-
-2.) Change all components of the same type, like all Buttons, at the same time
+The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` takes the `theme` and `globalCss` parts of a Chakra UI [system config](https://chakra-ui.com/docs/theming/customization/overview) and deep-merges them into the importer's [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts), so you only pass what you want to change. It applies to the importer only, not to the rest of your app: `globalCss` selectors are scoped to the importer, and selectors that would reach outside it, such as `& ~ *` on the importer's root, are dropped. This scoping guards against accidental leaks; `customTheme` is trusted code from your app, not user input, and a selector written to escape the importer (for example `body:has(&)`) is not blocked. Named `@layer`s and `keyframes` are global CSS names, so give them unique names if several importers with different themes share a page.
 
 ```jsx
 <ReactSpreadsheetImport
@@ -265,45 +234,31 @@ There are 3 ways you can style the component:
   onClose={onClose}
   onSubmit={setData}
   customTheme={{
-    components: {
-      Button: {
-        baseStyle: {
-          borderRadius: "none",
+    theme: {
+      tokens: {
+        colors: {
+          // Brand palette (50-900) and other color tokens, like background and textColor
+          rsi: { 500: { value: "teal" } },
+          background: { value: "white" },
         },
-        defaultProps: {
-          colorScheme: "yellow",
-        },
+      },
+      // Every Button
+      recipes: {
+        button: { base: { borderRadius: "none" } },
+      },
+      // A part of a specific step: rsiModal, rsiUploadStep, rsiSelectSheetStep,
+      // rsiSelectHeaderStep, rsiMatchColumnsStep and rsiValidationStep
+      slotRecipes: {
+        rsiUploadStep: { base: { dropzoneButton: { bg: "red" } } },
+        // Step indicators are blue by default; this makes them use the brand palette
+        steps: { base: { root: { colorPalette: "rsi" } } },
       },
     },
   }}
 />
 ```
 
-<img width="1191" alt="Screenshot 2022-04-13 at 11 04 30" src="https://user-images.githubusercontent.com/5903616/163130213-82f955b4-5081-49e0-8f43-8857d480dacd.png">
- 
-3.) Change components specifically in each Step.
-```jsx
-    <ReactSpreadsheetImport
-        {...mockRsiValues}
-        isOpen={isOpen}
-        onClose={onClose}
-        onSubmit={setData}
-        customTheme={{
-          components: {
-            UploadStep: {
-              baseStyle: {
-                dropzoneButton: {
-                  bg: "red",
-                },
-              },
-            },
-          },
-        }}
-      />
-```
-<img width="1182" alt="Screenshot 2022-04-13 at 10 21 58" src="https://user-images.githubusercontent.com/5903616/163123694-5b79179e-037e-4f9d-b1a9-6078f758bb7e.png">
-
-Underneath we use Chakra-UI, you can send in a custom theme for us to apply. Read more about themes [here](https://chakra-ui.com/docs/styled-system/theming/theme)
+The [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts) lists every token, recipe and slot you can override.
 
 ### Changing text (translations)
 
