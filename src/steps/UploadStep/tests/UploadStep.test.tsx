@@ -33,6 +33,30 @@ test("Upload a file", async () => {
   )
 })
 
+test("Dropping two files continues with the first and rejects the second", async () => {
+  const first = new File(["name\nAlice"], "first.csv", { type: "text/csv" })
+  const second = new File(["name\nBob"], "second.csv", { type: "text/csv" })
+
+  const onContinue = jest.fn()
+  render(
+    <Providers theme={defaultTheme} rsiValues={mockRsiValues}>
+      <ModalWrapper isOpen={true} onClose={() => {}}>
+        <UploadStep onContinue={onContinue} />
+      </ModalWrapper>
+    </Providers>,
+  )
+
+  fireEvent.drop(screen.getByTestId("rsi-dropzone"), {
+    target: { files: [first, second] },
+  })
+
+  // Providers nests two ChakraProviders, so each toast renders twice
+  const [toast] = await screen.findAllByText("second.csv upload rejected", undefined, { timeout: 5000 })
+  expect(toast.parentElement).toHaveTextContent("Too many files")
+  await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1), { timeout: 5000 })
+  expect(onContinue.mock.calls[0][1]).toBe(first)
+})
+
 test("Should call uploadStepHook on file upload", async () => {
   const file = new File(["Hello, Hello, Hello, Hello"], "test.csv", { type: "text/csv" })
   const uploadStepHook = jest.fn(async (values) => {
