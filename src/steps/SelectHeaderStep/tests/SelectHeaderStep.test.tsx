@@ -48,7 +48,7 @@ describe("Select header step tests", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(data[selectRowIndex])
     expect(onContinue.mock.calls[0][1]).toEqual(data.slice(selectRowIndex + 1))
@@ -73,7 +73,7 @@ describe("Select header step tests", () => {
     const continueButton = await screen.findByText(CONTINUE_BUTTON, undefined, { timeout: 10000 })
     fireEvent.click(continueButton)
     await waitFor(() => {
-      expect(selectHeaderStepHook).toBeCalledWith(
+      expect(selectHeaderStepHook).toHaveBeenCalledWith(
         ["name", "age", "date"],
         [
           ["Josh", "2", "2020-03-03"],

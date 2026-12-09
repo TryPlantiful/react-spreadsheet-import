@@ -27,7 +27,7 @@ test("Upload a file", async () => {
   })
   await waitFor(
     () => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     },
     { timeout: 5000 },
   )
@@ -46,7 +46,7 @@ test("Should call uploadStepHook on file upload", async () => {
 
   await waitFor(
     () => {
-      expect(uploadStepHook).toBeCalled()
+      expect(uploadStepHook).toHaveBeenCalled()
     },
     { timeout: 5000 },
   )

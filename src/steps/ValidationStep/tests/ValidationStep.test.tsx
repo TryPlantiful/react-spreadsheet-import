@@ -44,7 +44,7 @@ describe("Validation step tests", () => {
     await userEvent.click(finishButton)
 
     await waitFor(() => {
-      expect(onSubmit).toBeCalledWith({ all: [], invalidData: [], validData: [] }, file)
+      expect(onSubmit).toHaveBeenCalledWith({ all: [], invalidData: [], validData: [] }, file)
     })
   })
 
@@ -69,11 +69,11 @@ describe("Validation step tests", () => {
     await userEvent.click(finishButton)
 
     await waitFor(() => {
-      expect(onSubmit).toBeCalledWith({ all: [], invalidData: [], validData: [] }, file)
+      expect(onSubmit).toHaveBeenCalledWith({ all: [], invalidData: [], validData: [] }, file)
     })
     await waitFor(() => {
-      expect(onSuccess).toBeCalled()
-      expect(onClose).toBeCalled()
+      expect(onSuccess).toHaveBeenCalled()
+      expect(onClose).toHaveBeenCalled()
     })
   })
 
@@ -99,11 +99,11 @@ describe("Validation step tests", () => {
     await userEvent.click(finishButton)
 
     await waitFor(() => {
-      expect(onSubmit).toBeCalledWith({ all: [], invalidData: [], validData: [] }, file)
+      expect(onSubmit).toHaveBeenCalledWith({ all: [], invalidData: [], validData: [] }, file)
     })
     await waitFor(() => {
-      expect(onSuccess).toBeCalled()
-      expect(onClose).toBeCalled()
+      expect(onSuccess).toHaveBeenCalled()
+      expect(onClose).toHaveBeenCalled()
     })
   })
 
@@ -131,14 +131,14 @@ describe("Validation step tests", () => {
     await userEvent.click(finishButton)
 
     await waitFor(() => {
-      expect(onSubmit).toBeCalledWith({ all: [], invalidData: [], validData: [] }, file)
+      expect(onSubmit).toHaveBeenCalledWith({ all: [], invalidData: [], validData: [] }, file)
     })
 
     const errorToast = await screen.findAllByText(ERROR_MESSAGE, undefined, { timeout: 5000 })
 
-    expect(onReject).toBeCalled()
+    expect(onReject).toHaveBeenCalled()
     expect(errorToast?.[0]).toBeInTheDocument()
-    expect(onClose).not.toBeCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   test("Filters rows with required errors", async () => {
@@ -268,7 +268,7 @@ describe("Validation step tests", () => {
     await userEvent.click(finishButton)
 
     await waitFor(() => {
-      expect(onSubmit).toBeCalled()
+      expect(onSubmit).toHaveBeenCalled()
     })
   })
 

@@ -24,7 +24,7 @@ test("Close modal", async () => {
   const confirmButton = getByText("Exit flow")
 
   await userEvent.click(confirmButton)
-  expect(onClose).toBeCalled()
+  expect(onClose).toHaveBeenCalled()
 })
 
 const reviewFields = [
