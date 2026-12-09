@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx-ugnis"
+import * as XLSX from "@e965/xlsx"
 
 export const mapWorkbook = (workbook: XLSX.WorkBook, sheetName?: string) => {
   const worksheet = workbook.Sheets[sheetName || workbook.SheetNames[0]]

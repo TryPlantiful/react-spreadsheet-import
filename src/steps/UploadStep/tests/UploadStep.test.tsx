@@ -76,6 +76,19 @@ test("Should call uploadStepHook on file upload", async () => {
   )
 })
 
+test("Passes CSV values that look like spreadsheet errors to uploadStepHook when parseRaw is off", async () => {
+  const file = new File(["name,note\nAlice,#N/A"], "test.csv", { type: "text/csv" })
+  const uploadStepHook = jest.fn(async (values) => values)
+  render(<ReactSpreadsheetImport {...mockRsiValues} parseRaw={false} uploadStepHook={uploadStepHook} />)
+  fireEvent.drop(screen.getByTestId("rsi-dropzone"), { target: { files: [file] } })
+
+  await waitFor(() => expect(uploadStepHook).toHaveBeenCalled(), { timeout: 5000 })
+  expect(uploadStepHook.mock.calls[0][0]).toEqual([
+    ["name", "note"],
+    ["Alice", "#N/A"],
+  ])
+})
+
 test("uploadStepHook should be able to mutate raw upload data", async () => {
   const file = new File(["Hello, Hello, Hello, Hello"], "test.csv", { type: "text/csv" })
   const uploadStepHook = jest.fn(async ([[, ...values]]) => {
