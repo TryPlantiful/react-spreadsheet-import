@@ -2,5 +2,15 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "pnpm refuses to install npm releases younger than minimumReleaseAge in pnpm-workspace.yaml (1 day), so hold npm updates back longer than that. Strict keeps the branch from being created until the wait is over.",
+      "matchDatasources": [
+        "npm"
+      ],
+      "minimumReleaseAge": "3 days",
+      "internalChecksFilter": "strict"
+    }
   ]
 }
