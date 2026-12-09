@@ -1,6 +1,6 @@
 import { Box, Button, Text, useStyleConfig, useToast } from "@chakra-ui/react"
 import { useDropzone } from "react-dropzone"
-import * as XLSX from "xlsx-ugnis"
+import * as XLSX from "@e965/xlsx"
 import { useState } from "react"
 import { getDropZoneBorder } from "../utils/getDropZoneBorder"
 import { useRsi } from "../../../hooks/useRsi"
