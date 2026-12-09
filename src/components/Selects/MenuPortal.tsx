@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react"
 import ReactDOM from "react-dom"
 import { components, type GroupBase } from "chakra-react-select"
 import { useRsi } from "../../hooks/useRsi"
-import { rsiRootClassName } from "../../theme"
+import { useRsiRootClassName } from "../../hooks/useRsi"
 import type { SelectOption } from "../../types"
 
 function createWrapperAndAppendToBody(wrapperId: string) {
@@ -19,6 +19,7 @@ type MenuPortalProps = Parameters<typeof components.MenuPortal<SelectOption, fal
 
 const MenuPortal = (props: MenuPortalProps) => {
   const { rtl } = useRsi()
+  const rootClassName = useRsiRootClassName()
   const [wrapperElement, setWrapperElement] = useState<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
@@ -44,7 +45,7 @@ const MenuPortal = (props: MenuPortalProps) => {
 
   // With menuPosition="fixed", react-select positions the menu against its control and keeps it there
   return ReactDOM.createPortal(
-    <div className={rsiRootClassName} dir={rtl ? "rtl" : "ltr"} style={{ position: "relative", zIndex: 1 }}>
+    <div className={rootClassName} dir={rtl ? "rtl" : "ltr"} style={{ position: "relative", zIndex: 1 }}>
       <components.MenuPortal {...props} />
     </div>,
     wrapperElement,

@@ -1,0 +1,50 @@
+import { createRsiSystem, type CustomTheme } from "../theme"
+
+// Chakra returns selectors before serialization, with & standing for the (empty) parent of top-level rules
+const selectorsOf = (css: Record<string, unknown>) =>
+  Object.keys(css).map((selector) => selector.replace(/&/g, "").trim())
+const rule = (css: Record<string, unknown>, selector: string) =>
+  Object.entries(css).find(([key]) => key.replace(/&/g, "").trim() === selector)?.[1]
+
+describe("createRsiSystem", () => {
+  test("Emits light and dark token values only under the importer's root", () => {
+    const system = createRsiSystem("rsi-root-a")
+    const selectors = selectorsOf(system.getTokenCss())
+    expect(selectors.length).toBeGreaterThan(1)
+    selectors.forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+  })
+
+  test("Gives each importer instance its own token scope", () => {
+    const teal = createRsiSystem("rsi-root-a", { theme: { tokens: { colors: { rsi: { 500: { value: "teal" } } } } } })
+    const crimson = createRsiSystem("rsi-root-b", {
+      theme: { tokens: { colors: { rsi: { 500: { value: "crimson" } } } } },
+    })
+    expect(rule(teal.getTokenCss(), ".rsi-root-a")).toMatchObject({ "--chakra-colors-rsi-500": "teal" })
+    expect(rule(crimson.getTokenCss(), ".rsi-root-b")).toMatchObject({ "--chakra-colors-rsi-500": "crimson" })
+  })
+
+  test("Keeps scoping settings and scopes global styles from customTheme", () => {
+    const customTheme = {
+      preflight: true,
+      cssVarsRoot: ":root",
+      globalCss: { body: { outline: "1px solid red" }, ".rdg": { fontStyle: "italic" } },
+    } as CustomTheme
+    const system = createRsiSystem("rsi-root-a", customTheme)
+    selectorsOf(system.getTokenCss()).forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+    const globalSelectors = [...selectorsOf(system.getGlobalCss()), ...selectorsOf(system.getPreflightCss())]
+    globalSelectors
+      .filter((selector) => !selector.startsWith("@keyframes"))
+      .forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a)")).toMatchObject({ outline: "1px solid red" })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .rdg")).toMatchObject({ fontStyle: "italic" })
+  })
+
+  test("Ignores slots in overrides of existing slot recipes", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },
+    })
+    const rsiModal = system.getSlotRecipe("rsiModal")
+    expect(rsiModal.slots).toContain("content")
+    expect(rsiModal.base?.header).toMatchObject({ bg: "yellow" })
+  })
+})

@@ -1,36 +1,38 @@
 import {
+  createSystem,
   defaultConfig,
   defineConfig,
   defineRecipe,
   defineSlotRecipe,
+  mergeConfigs,
   type SlotRecipeConfig,
   type SystemConfig,
 } from "@chakra-ui/react"
 import { getDropZoneBorder } from "./steps/UploadStep/utils/getDropZoneBorder"
 
 // Every element the importer renders, including portalled dialogs, menus, tooltips and toasts, sits inside an
-// element with this class. The importer's CSS variables, reset and base styles are scoped to it, so they don't
-// leak into (or get overridden by) a host app that has its own Chakra UI theme.
+// element with this class, plus a class of its own per importer instance (see createRsiSystem).
 export const rsiRootClassName = "rsi-root"
-const scope = `:where(.${rsiRootClassName})`
 
-const scopeSelector = (selector: string) => {
-  if (selector === "html") return scope
-  if (selector === "*") return `${scope}, ${scope} *`
-  return selector
+// Scopes a global selector to the importer's root. html, body and :root mean the root itself.
+const scopeSelector = (scope: string, selector: string) =>
+  selector
     .split(",")
-    .map((part) => `${scope} ${part.trim()}`)
+    .map((part) => part.trim())
+    .map((part) => {
+      if (part === "html" || part === "body" || part === ":root") return scope
+      if (part === "*") return `${scope}, ${scope} *`
+      return `${scope} ${part}`
+    })
     .join(", ")
-}
 
-// Chakra's default global styles target html and *; scope them to the importer's root instead
-const { globalCss: chakraGlobalCss = {}, ...chakraConfig } = defaultConfig
-const scopedChakraGlobalCss = Object.fromEntries(
-  Object.entries(chakraGlobalCss).map(([selector, styles]) => [scopeSelector(selector), styles]),
-)
+const scopeGlobalCss = (globalCss: SystemConfig["globalCss"], scope: string) =>
+  Object.fromEntries(
+    Object.entries(globalCss ?? {}).map(([selector, styles]) => [scopeSelector(scope, selector), styles]),
+  )
 
-// Chakra's default config without its unscoped global styles. Combine it with defaultTheme to build the system.
-export const chakraBaseConfig: SystemConfig = chakraConfig
+// Chakra's default config, without its global styles: createRsiSystem scopes those to the importer's root
+const { globalCss: chakraGlobalCss = {}, ...chakraBaseConfig } = defaultConfig
 
 // Chakra UI 2's palette, so the importer keeps the colors it had before the move to Chakra UI 3
 const chakra2Palettes = {
@@ -90,7 +92,7 @@ const fontStack = `-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Ari
 // slots array would overwrite the recipe's own slot names.
 const overrideSlotRecipe = (recipe: Omit<SlotRecipeConfig, "slots">) => recipe as SlotRecipeConfig
 
-// react-data-grid styles, scoped so they don't reach grids elsewhere in the host app
+// react-data-grid styles. Like all global styles, createRsiSystem scopes them to the importer's root.
 const dataGridCss = {
   ".rdg": {
     contain: "size layout style paint",
@@ -156,21 +158,14 @@ const dataGridCss = {
   ".rdg-radio": { display: "flex", alignItems: "center" },
   ".rdg-checkbox": { "--rdg-selection-color": "none", display: "flex", alignItems: "center" },
 }
-const scopedDataGridCss = Object.fromEntries(
-  Object.entries(dataGridCss).map(([selector, styles]) => [scopeSelector(selector), styles]),
-)
 
 const heading = { color: "textColor", fontSize: "3xl", lineHeight: "1.2" }
 
+// The importer's theme. Its global styles are written unscoped, with html standing for the importer's root.
 export const defaultTheme = defineConfig({
-  cssVarsRoot: `.${rsiRootClassName}`,
-  preflight: { scope, level: "parent" },
-  // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles
-  disableLayers: true,
   globalCss: {
-    ...scopedChakraGlobalCss,
-    [scope]: { color: "fg", lineHeight: "1.5", colorPalette: "gray" },
-    ...scopedDataGridCss,
+    html: { color: "fg", lineHeight: "1.5", colorPalette: "gray" },
+    ...dataGridCss,
   },
   theme: {
     tokens: {
@@ -634,9 +629,50 @@ export const defaultTheme = defineConfig({
 
 type ThemeConfig = NonNullable<SystemConfig["theme"]>
 
-// A Chakra UI system config merged into defaultTheme. Slot recipes may leave out slots, as the recipes they override define them.
-export type CustomTheme = Omit<SystemConfig, "theme"> & {
+// Theme overrides merged into defaultTheme. Global selectors are scoped to the importer's root. Slot recipes may
+// leave out slots, as the recipes they override define them.
+export type CustomTheme = {
   theme?: Omit<ThemeConfig, "slotRecipes"> & {
-    slotRecipes?: Record<string, Omit<SlotRecipeConfig, "slots"> & { slots?: string[] }>
+    slotRecipes?: Record<string, Omit<SlotRecipeConfig, "slots"> & { slots?: readonly string[] }>
   }
+  globalCss?: SystemConfig["globalCss"]
+}
+
+const existingSlotRecipes = new Set([
+  ...Object.keys(chakraBaseConfig.theme?.slotRecipes ?? {}),
+  ...Object.keys(defaultTheme.theme?.slotRecipes ?? {}),
+])
+
+// Chakra merges slots arrays by index, so an override's slots could rename the slots of the recipe it overrides
+const withoutSlotOverrides = (theme: CustomTheme["theme"]): ThemeConfig | undefined => {
+  if (!theme?.slotRecipes) return theme as ThemeConfig | undefined
+  const slotRecipes = Object.fromEntries(
+    Object.entries(theme.slotRecipes).map(([key, { slots, ...recipe }]) => [
+      key,
+      existingSlotRecipes.has(key) ? recipe : { ...recipe, slots },
+    ]),
+  )
+  return { ...theme, slotRecipes } as ThemeConfig
+}
+
+// Builds the Chakra system for one importer instance. Only the theme and global styles of customTheme are used: the
+// scoping settings below always win, so the importer's variables, reset and styles stay inside the element with
+// rootClassName and don't leak into the host app or into other importers.
+export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme) => {
+  const root = `.${rootClassName}`
+  const scope = `:where(${root})`
+  const merged = mergeConfigs({ globalCss: chakraGlobalCss }, defaultTheme, {
+    theme: withoutSlotOverrides(customTheme?.theme),
+    globalCss: customTheme?.globalCss,
+  })
+  return createSystem(chakraBaseConfig, {
+    theme: merged.theme,
+    globalCss: scopeGlobalCss(merged.globalCss, scope),
+    cssVarsRoot: root,
+    preflight: { scope, level: "parent" },
+    // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles
+    disableLayers: true,
+    // Chakra emits light and dark token values at these selectors, by default :root and .dark. Anchor them to the root.
+    conditions: { light: `${root} &`, dark: `.dark ${root} &` },
+  })
 }

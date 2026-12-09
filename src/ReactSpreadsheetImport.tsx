@@ -1,6 +1,4 @@
 import merge from "lodash/merge"
-import { useMemo } from "react"
-import { mergeConfigs, type SystemConfig } from "@chakra-ui/react"
 
 import { Steps } from "./steps/Steps"
 import { defaultTheme } from "./theme"
@@ -29,14 +27,9 @@ export const ReactSpreadsheetImport = <T extends string>(propsWithoutDefaults: R
   const props = merge({}, defaultRSIProps, propsWithoutDefaults)
   const mergedTranslations =
     props.translations !== translations ? merge(translations, props.translations) : translations
-  const { customTheme } = propsWithoutDefaults
-  const theme = useMemo(
-    () => (customTheme ? mergeConfigs(defaultTheme, customTheme as SystemConfig) : defaultTheme),
-    [customTheme],
-  )
 
   return (
-    <Providers theme={theme} rsiValues={{ ...props, translations: mergedTranslations }}>
+    <Providers theme={propsWithoutDefaults.customTheme} rsiValues={{ ...props, translations: mergedTranslations }}>
       <ModalWrapper isOpen={props.isOpen} onClose={props.onClose}>
         <Steps />
       </ModalWrapper>
