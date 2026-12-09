@@ -7,9 +7,15 @@ const rule = (css: Record<string, unknown>, selector: string) =>
   Object.entries(css).find(([key]) => key.replace(/&/g, "").trim() === selector)?.[1]
 // The branches of a selector list, split at commas outside parentheses and brackets
 const branchesOf = (selector: string) => selector.split(/,(?![^()[\]]*[)\]])/).map((branch) => branch.trim())
-// Every branch of every selector must stay under the instance's root, so a :root or .dark fallback fails
-const expectAllBranchesScoped = (selectors: string[], root: string) =>
-  selectors.flatMap(branchesOf).forEach((branch) => expect(branch).toContain(root))
+// Every branch of every selector must stay under the instance's root, so a :root or .dark fallback fails, and must
+// not step from the root to its siblings, as .rsi-root-a + .dark would
+const expectAllBranchesScoped = (selectors: string[], root: string) => {
+  const rootThenSibling = new RegExp(`${root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^\\s>~+]*\\s*[~+]`)
+  selectors.flatMap(branchesOf).forEach((branch) => {
+    expect(branch).toContain(root)
+    expect(branch).not.toMatch(rootThenSibling)
+  })
+}
 
 describe("createRsiSystem", () => {
   test("Emits conditional token values only under the importer's root", () => {
