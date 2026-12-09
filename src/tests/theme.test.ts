@@ -129,6 +129,54 @@ describe("createRsiSystem", () => {
     expect(root["&:focus-within"]?.["& + .row"]).toBeUndefined()
   })
 
+  test("Emits a dark token value exactly under the importer's root", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      theme: { semanticTokens: { colors: { fg: { muted: { value: { base: "gray", _dark: "silver" } } } } } },
+    })
+    expect(rule(system.getTokenCss(), ".dark .rsi-root-a")).toMatchObject({ "--chakra-colors-fg-muted": "silver" })
+  })
+
+  test("Drops sibling rules under selector keys that Chakra prefixes with &", () => {
+    // Chakra's types reject bare pseudo-class and class keys, but it nests them as &:hover and &.open
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        body: { ":hover": { "& + .banner": { display: "none" } }, ".open": { "& ~ .banner": { display: "none" } } },
+      } as never,
+    })
+    expect(JSON.stringify(system.getGlobalCss())).not.toContain(".banner")
+  })
+
+  test("Keeps nested sibling rules for list branches inside the root", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { "body, .rdg": { "& + .rdg": { marginTop: "1px" } } },
+    })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .rdg")).toMatchObject({ "& + .rdg": { marginTop: "1px" } })
+    expect(JSON.stringify(rule(system.getGlobalCss(), ":where(.rsi-root-a)"))).not.toContain("+ .rdg")
+  })
+
+  test("Applies color-mode and direction conditions to the importer's root itself", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        body: { _rtl: { textAlign: "right" }, _dark: { outline: "1px solid white" }, color: { _rtl: "red" } },
+      },
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    expect(root["&[dir=rtl]"]).toEqual({ textAlign: "right", color: "red" })
+    expect(root[".dark &"]).toEqual({ outline: "1px solid white" })
+  })
+
+  test("Lets a later root rule win over an earlier one", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { body: { color: "red" }, "*, .marker": { color: "blue" }, ":root": { color: "green" } },
+    })
+    // Equal specificity, so the last rule whose selector list includes the root wins
+    const colors = Object.entries(system.getGlobalCss())
+      .filter(([selector]) => branchesOf(selector.replace(/&/g, "")).includes(":where(.rsi-root-a)"))
+      .map(([, styles]) => (styles as Record<string, unknown>).color)
+      .filter(Boolean)
+    expect(colors[colors.length - 1]).toBe("green")
+  })
+
   test("Ignores slots in overrides of existing slot recipes", () => {
     const system = createRsiSystem("rsi-root-a", {
       theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },
