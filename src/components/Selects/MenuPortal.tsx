@@ -34,6 +34,8 @@ const MenuPortal = (props: PortalProps) => {
       systemCreated = true
       element = createWrapperAndAppendToBody(SELECT_DROPDOWN_ID)
     }
+    // The portal target only exists once the DOM node above is created, so it has to be set from the effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setWrapperElement(element)
 
     return () => {

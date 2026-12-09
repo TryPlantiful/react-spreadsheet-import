@@ -70,7 +70,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -101,7 +101,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -132,7 +132,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -175,7 +175,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -236,7 +236,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -296,7 +296,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -361,7 +361,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -400,7 +400,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -440,7 +440,7 @@ describe("Match Columns automatic matching", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -554,7 +554,7 @@ describe("Match Columns general tests", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -658,7 +658,7 @@ describe("Match Columns general tests", () => {
     await userEvent.click(nextButton)
 
     await waitFor(() => {
-      expect(onContinue).toBeCalled()
+      expect(onContinue).toHaveBeenCalled()
     })
     expect(onContinue.mock.calls[0][0]).toEqual(result)
   })
@@ -738,7 +738,7 @@ describe("Match Columns general tests", () => {
 
     await userEvent.click(nextButton)
 
-    expect(onContinue).not.toBeCalled()
+    expect(onContinue).not.toHaveBeenCalled()
     expect(screen.queryByText(translations.alerts.unmatchedRequiredFields.bodyText)).toBeInTheDocument()
 
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument()
@@ -810,7 +810,7 @@ describe("Match Columns general tests", () => {
     await userEvent.click(continueButton)
 
     await waitFor(() => {
-      expect(matchColumnsStepHook).toBeCalled()
+      expect(matchColumnsStepHook).toHaveBeenCalled()
     })
   })
 

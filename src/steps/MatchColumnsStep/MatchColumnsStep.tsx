@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useToast } from "@chakra-ui/react"
 import { UserTableColumn } from "./components/UserTableColumn"
 import { useRsi } from "../../hooks/useRsi"
@@ -74,10 +74,17 @@ export const MatchColumnsStep = <T extends string>({
   const { fields, autoMapHeaders, autoMapSelectValues, autoMapDistance, showOnlyMappedColumnsInReview, translations } =
     useRsi<T>()
   const [isLoading, setIsLoading] = useState(false)
-  const [columns, setColumns] = useState<Columns<T>>(
+  const [columns, setColumns] = useState<Columns<T>>(() => {
     // Do not remove spread, it indexes empty array elements, otherwise map() skips over them
-    ([...headerValues] as string[]).map((value, index) => ({ type: ColumnType.empty, index, header: value ?? "" })),
-  )
+    const emptyColumns: Columns<T> = ([...headerValues] as string[]).map((value, index) => ({
+      type: ColumnType.empty,
+      index,
+      header: value ?? "",
+    }))
+    return autoMapHeaders
+      ? getMatchedColumns(emptyColumns, fields, data, autoMapDistance, autoMapSelectValues)
+      : emptyColumns
+  })
   const [showUnmatchedFieldsAlert, setShowUnmatchedFieldsAlert] = useState(false)
   const [showNoColumnsMatchedWarning, setShowNoColumnsMatchedWarning] = useState(false)
   const isMissingColumnMapping = showOnlyMappedColumnsInReview && !columns.some((column) => "value" in column)
@@ -88,7 +95,6 @@ export const MatchColumnsStep = <T extends string>({
       const existingFieldIndex = columns.findIndex((column) => "value" in column && column.value === field.key)
       setColumns(
         columns.map<Column<T>>((column, index) => {
-          columnIndex === index ? setColumn(column, field, data) : column
           if (columnIndex === index) {
             return setColumn(column, field, data, autoMapSelectValues)
           } else if (index === existingFieldIndex) {
@@ -159,16 +165,6 @@ export const MatchColumnsStep = <T extends string>({
     await onContinue(normalizeTableData(columns, data, fields), data, columns)
     setIsLoading(false)
   }
-
-  useEffect(
-    () => {
-      if (autoMapHeaders) {
-        setColumns(getMatchedColumns(columns, fields, data, autoMapDistance, autoMapSelectValues))
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
 
   return (
     <>

@@ -80,7 +80,7 @@ test("Select sheet and click next", async () => {
   await userEvent.click(nextButton)
 
   await waitFor(() => {
-    expect(onContinue).toBeCalled()
+    expect(onContinue).toHaveBeenCalled()
   })
   expect(onContinue.mock.calls[0][0]).toEqual(sheetNames[selectSheetIndex])
 })
