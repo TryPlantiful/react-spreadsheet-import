@@ -13,6 +13,6 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "types": ["node", "jest"]
+    "types": ["node", "vitest/globals"]
   }
 }
