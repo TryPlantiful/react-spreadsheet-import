@@ -1,6 +1,6 @@
 import type { Data, Fields, Info, RowHook, TableHook } from "../../../types"
 import type { Meta, Error, Errors } from "../types"
-import { v4 } from "uuid"
+import { randomId } from "../../../utils/randomId"
 import { ErrorSources } from "../../../types"
 
 export const addErrorsAndRunHooks = async <T extends string>(
@@ -107,7 +107,7 @@ export const addErrorsAndRunHooks = async <T extends string>(
   return data.map((value, index) => {
     // This is required only for table. Mutates to prevent needless rerenders
     if (!("__index" in value)) {
-      value.__index = v4()
+      value.__index = randomId()
     }
     const newValue = value as Data<T> & Meta
 
