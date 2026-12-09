@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26.14
           cache: pnpm
@@ -33,7 +33,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps
       - run: pnpm run test:e2e
       # Consumers install on older Node than this repo develops on; engines.node must not lock them out
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       - run: bash scripts/check-consumer-engines.sh package/react-spreadsheet-import-*.tgz
