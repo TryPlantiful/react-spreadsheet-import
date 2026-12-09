@@ -31,6 +31,23 @@ test("edits a cell with a single click", async ({ page }) => {
   await expect(page.getByRole("gridcell", { name: "Farewell" })).toBeVisible()
 })
 
+test("chooses a select option with the mouse", async ({ page }) => {
+  await page.goto(story)
+
+  const teamCell = page.getByRole("gridcell", { name: "Team One" }).first()
+  await teamCell.click()
+  // The menu renders outside the cell, so the click on the option must still reach the editor
+  await page.getByRole("option", { name: "Team Two" }).click()
+  await expect(page.getByRole("option")).toHaveCount(0)
+
+  // Leave the cell and check the value stayed
+  await page.getByRole("gridcell", { name: "Goodbye" }).first().click()
+  await page.keyboard.press("Escape")
+  const firstRow = page.getByRole("row").filter({ has: page.getByRole("gridcell") }).first()
+  await expect(firstRow.getByRole("gridcell", { name: "Team Two" })).toBeVisible()
+  await expect(firstRow.getByRole("gridcell", { name: "Team One" })).toHaveCount(0)
+})
+
 test("discards selected rows and filters rows with errors", async ({ page }) => {
   await page.goto(story)
 
