@@ -52,6 +52,13 @@ describe("createRsiSystem", () => {
     )
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a)")).toMatchObject({ outline: "1px solid red" })
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .rdg")).toMatchObject({ fontStyle: "italic" })
+    // The reset itself is still emitted, under the importer's root
+    const preflight = Object.entries(system.getPreflightCss())
+      .filter(([selector]) => selector.trim() === ":where(.rsi-root-a)")
+      .map(([, styles]) => styles)
+    expect(preflight).toContainEqual(
+      expect.objectContaining({ "*, *::before, *::after, *::backdrop": expect.any(Object) }),
+    )
   })
 
   test("Splits selector lists only at top-level commas", () => {
@@ -239,6 +246,44 @@ describe("createRsiSystem", () => {
     expect(Object.keys(tablet)).not.toContain("&:hover")
     expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|body|p)"/)
     expect(JSON.stringify(root)).not.toContain("~")
+  })
+
+  test("Scopes the selectors inside conditions that are at-rules", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        _motionReduce: { "& .rdg": { animation: "none" } },
+        md: { _print: { ".grid": { display: "none" } } },
+      } as never,
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    expect(root).toMatchObject({
+      "@media (prefers-reduced-motion: reduce)": { "& .rdg": { animation: "none" } },
+      "@media screen and (min-width: 48rem)": { "@media print": { "& .grid": { display: "none" } } },
+    })
+    // Not a selector, as :where(.rsi-root-a) _motionReduce would be, nor attached to the root, as &.grid would be
+    expect(JSON.stringify(system.getGlobalCss())).not.toMatch(/_motionReduce|_print|"&?\.(rdg|grid)"/)
+  })
+
+  test("Checks nested selectors under a root selector with nested functional groups", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        body: {
+          "&:is(.open, :not(.inactive))": { "& + .banner": { display: "none" }, "& .row + .row": { color: "red" } },
+        },
+      },
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    expect(root["&:is(.open, :not(.inactive))"]).toEqual({ "& .row + .row": { color: "red" } })
+  })
+
+  test("Keeps an earlier value when a later rule for the root sets the property to undefined", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { body: { outline: "1px solid red" }, ":root": { outline: undefined, color: "blue" } },
+    })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a)")).toMatchObject({
+      outline: "1px solid red",
+      color: "blue",
+    })
   })
 
   test("Ignores slots in overrides of existing slot recipes", () => {

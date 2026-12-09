@@ -42,8 +42,16 @@ const splitSelectorList = (selector: string) => {
   return parts.map(trimCss).filter(Boolean)
 }
 
-// Selector text outside parentheses and brackets, so combinator checks ignore :not(…), [attr~=…] and the like
-const outsideGroups = (part: string) => part.replace(/\\.|\([^()]*\)|\[[^\]]*\]/g, "")
+// Selector text outside parentheses and brackets, so combinator checks ignore :not(…), [attr~=…] and the like.
+// Groups are removed innermost first until none are left, so :is(.a, :not(.b)) goes as a whole.
+const outsideGroups = (part: string) => {
+  let text = part.replace(/\\./g, "")
+  for (let previous = ""; previous !== text;) {
+    previous = text
+    text = text.replace(/\[[^\]]*\]|\([^()]*\)/g, "")
+  }
+  return text
+}
 // A sibling combinator after the compound selector holding & (as in & ~ *, &:hover + .x) or leading the selector
 // reaches the parent's siblings. One after a descendant, as in & .row + .row, stays inside the parent.
 const siblingOfParent = new RegExp(`(^|&[^ \\t\\n\\f\\r>~+&]*)${ws}*[~+]`)
@@ -59,6 +67,8 @@ const isStyleObject = (value: unknown): value is StyleObject =>
 const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject => {
   const merged = { ...target }
   for (const [key, value] of Object.entries(source)) {
+    // An undefined value leaves the property unset, as it would be in Chakra, so it keeps an earlier rule's value
+    if (value === undefined) continue
     const existing = merged[key]
     merged[key] = isStyleObject(existing) && isStyleObject(value) ? mergeStyles(existing, value) : value
   }
@@ -68,6 +78,7 @@ const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject => {
 // Adds a rule, merging its declarations into an earlier rule with the same selector rather than replacing it
 const addRule = (rules: StyleObject, selector: string, value: unknown) => {
   const existing = rules[selector]
+  if (value === undefined && existing !== undefined) return
   rules[selector] = isStyleObject(existing) && isStyleObject(value) ? mergeStyles(existing, value) : value
 }
 
@@ -162,12 +173,14 @@ const isBreakpointCondition = (key: string, breakpoints: string[]) => {
 // Chakra leaves & empty inside a top-level condition such as md or _dark, so a selector there is a top-level selector
 // under the condition: md: { ".rdg": … } styles every .rdg while md matches. Scoped, & is the importer's root, so
 // such selectors are scoped as top-level ones are: html, body and :root become the root and the rest elements within
-// it. Nested breakpoints, at-rules and root conditions leave & as it is, so their contents are scoped alike. Other
+// it. Nested breakpoints, at-rules, conditions that are at-rules (such as _motionReduce) and root conditions leave &
+// as it is, so their contents are scoped alike. Other
 // conditions such as _hover attach to their parent and are kept as written, as are style properties with conditional
 // values. As in Chakra, a property name holding anything but conditions is a selector: p: { fontStyle } styles p.
 // Keys with & are selectors on the root, and what they hold is nested under them as written.
 type StyleKeys = {
-  isBreakpoint: (key: string) => boolean
+  // Breakpoints and other conditions that Chakra turns into an at-rule, such as _motionReduce or _print
+  isAtRule: (key: string) => boolean
   isCondition: (key: string) => boolean
   isProperty: (key: string) => boolean
 }
@@ -175,7 +188,7 @@ const scopeConditionBlock = (styles: StyleObject, keys: StyleKeys): StyleObject 
   const block: StyleObject = {}
   for (const [key, value] of Object.entries(styles)) {
     if (!isStyleObject(value)) addRule(block, key, value)
-    else if (groupingAtRule.test(key) || keys.isBreakpoint(key) || key in rootConditions)
+    else if (groupingAtRule.test(key) || keys.isAtRule(key) || key in rootConditions)
       addRule(block, key, scopeConditionBlock(value, keys))
     else if (keys.isCondition(key)) addRule(block, key, value)
     else if (keys.isProperty(key) && Object.keys(value).every(keys.isCondition)) addRule(block, key, value)
@@ -190,18 +203,13 @@ const scopeConditionBlock = (styles: StyleObject, keys: StyleKeys): StyleObject 
   return block
 }
 
-const scopeGlobalCss = (
-  globalCss: StyleObject | undefined,
-  scope: string,
-  breakpoints: string[],
-  keys: StyleKeys,
-): StyleObject => {
+const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string, keys: StyleKeys): StyleObject => {
   const scoped: StyleObject = {}
   for (const [selector, styles] of Object.entries(globalCss ?? {})) {
     if (!isStyleObject(styles)) addRule(scoped, selector, styles)
-    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, breakpoints, keys))
+    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope, keys))
     // At the top level, & in a condition such as md or _dark stands for no parent; scoped, it is the importer's root
-    else if (selector in rootConditions || isBreakpointCondition(selector, breakpoints))
+    else if (selector in rootConditions || keys.isAtRule(selector))
       addRule(scoped, scope, confineToRoot({ [selector]: scopeConditionBlock(styles, keys) }))
     else if (selector.startsWith("@")) addRule(scoped, selector, styles)
     else {
@@ -860,7 +868,13 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
   const breakpoints = Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })
   // Conditions and style properties as Chakra knows them; customTheme adds breakpoints but no other conditions
   const keys: StyleKeys = {
-    isBreakpoint: (key) => isBreakpointCondition(key, breakpoints),
+    isAtRule: (key) => {
+      if (isBreakpointCondition(key, breakpoints)) return true
+      // Only named conditions start with _, so other keys never need Chakra's system
+      if (!key.startsWith("_")) return false
+      const resolved: unknown = getBaseSystem().conditions.resolve(key)
+      return typeof resolved === "string" && resolved.startsWith("@")
+    },
     // Chakra also counts any key with & as a condition; here those are selectors
     isCondition: (key) =>
       key === "base" ||
@@ -870,7 +884,7 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
   }
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope, breakpoints, keys) as SystemConfig["globalCss"],
+    globalCss: scopeGlobalCss(merged.globalCss, scope, keys) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles
