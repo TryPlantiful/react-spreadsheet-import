@@ -212,6 +212,8 @@ describe("createRsiSystem", () => {
         _dark: { ".rdg": { color: "white" }, color: { _rtl: "black" } },
         // p is also Chakra's padding shorthand: holding a property it is a selector, holding conditions it is padding
         lg: { p: { fontStyle: "italic" }, m: { base: "1px", xl: "2px" } },
+        // Under an explicit selector, :hover is the hovered grid itself, and a state condition attaches as written
+        xl: { "& .grid": { ":hover": { outline: "1px solid red" } }, _hover: { color: "blue" } },
       } as never,
     })
     const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
@@ -228,9 +230,14 @@ describe("createRsiSystem", () => {
         margin: "1px",
         "@media screen and (min-width: 80rem)": { margin: "2px" },
       },
+      "@media screen and (min-width: 80rem)": {
+        "& .grid": { "&:hover": { outline: "1px solid red" } },
+      },
     })
     // The bare selectors are not attached to the root, as &.rdg or &:hover would be
-    expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|:hover|body|p)"/)
+    const tablet = root["@media screen and (max-width: 39.9975rem)"] as Record<string, unknown>
+    expect(Object.keys(tablet)).not.toContain("&:hover")
+    expect(JSON.stringify(root)).not.toMatch(/"&(\.rdg|body|p)"/)
     expect(JSON.stringify(root)).not.toContain("~")
   })
 

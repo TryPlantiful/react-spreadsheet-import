@@ -162,14 +162,22 @@ const isBreakpointCondition = (key: string, breakpoints: string[]) => {
 // Chakra leaves & empty inside a top-level condition such as md or _dark, so a selector there is a top-level selector
 // under the condition: md: { ".rdg": … } styles every .rdg while md matches. Scoped, & is the importer's root, so
 // such selectors are scoped as top-level ones are: html, body and :root become the root and the rest elements within
-// it. Nested conditions are kept, with their contents scoped alike, and so are style properties with conditional
+// it. Nested breakpoints, at-rules and root conditions leave & as it is, so their contents are scoped alike. Other
+// conditions such as _hover attach to their parent and are kept as written, as are style properties with conditional
 // values. As in Chakra, a property name holding anything but conditions is a selector: p: { fontStyle } styles p.
-type StyleKeys = { isCondition: (key: string) => boolean; isProperty: (key: string) => boolean }
+// Keys with & are selectors on the root, and what they hold is nested under them as written.
+type StyleKeys = {
+  isBreakpoint: (key: string) => boolean
+  isCondition: (key: string) => boolean
+  isProperty: (key: string) => boolean
+}
 const scopeConditionBlock = (styles: StyleObject, keys: StyleKeys): StyleObject => {
   const block: StyleObject = {}
   for (const [key, value] of Object.entries(styles)) {
     if (!isStyleObject(value)) addRule(block, key, value)
-    else if (groupingAtRule.test(key) || keys.isCondition(key)) addRule(block, key, scopeConditionBlock(value, keys))
+    else if (groupingAtRule.test(key) || keys.isBreakpoint(key) || key in rootConditions)
+      addRule(block, key, scopeConditionBlock(value, keys))
+    else if (keys.isCondition(key)) addRule(block, key, value)
     else if (keys.isProperty(key) && Object.keys(value).every(keys.isCondition)) addRule(block, key, value)
     else if (key.startsWith("@")) addRule(block, key, value)
     else {
@@ -852,8 +860,12 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
   const breakpoints = Object.keys({ ...chakraBaseConfig.theme?.breakpoints, ...merged.theme?.breakpoints })
   // Conditions and style properties as Chakra knows them; customTheme adds breakpoints but no other conditions
   const keys: StyleKeys = {
+    isBreakpoint: (key) => isBreakpointCondition(key, breakpoints),
+    // Chakra also counts any key with & as a condition; here those are selectors
     isCondition: (key) =>
-      key === "base" || isBreakpointCondition(key, breakpoints) || getBaseSystem().conditions.has(key),
+      key === "base" ||
+      isBreakpointCondition(key, breakpoints) ||
+      (!key.includes("&") && getBaseSystem().conditions.has(key)),
     isProperty: (key) => getBaseSystem().isValidProperty(key),
   }
   return createSystem(chakraBaseConfig, {
