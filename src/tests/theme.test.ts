@@ -39,6 +39,28 @@ describe("createRsiSystem", () => {
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .rdg")).toMatchObject({ fontStyle: "italic" })
   })
 
+  test("Splits selector lists only at top-level commas", () => {
+    const system = createRsiSystem("rsi-root-a", { globalCss: { ":is(.x, .y), .z": { fontStyle: "italic" } } })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) :is(.x, .y), :where(.rsi-root-a) .z")).toMatchObject({
+      fontStyle: "italic",
+    })
+  })
+
+  test("Keeps at-rules and scopes the selectors inside them", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { "@media (min-width: 600px)": { "& .rdg": { fontStyle: "italic" } } },
+    })
+    const media = rule(system.getGlobalCss(), "@media (min-width: 600px)") as Record<string, unknown>
+    expect(rule(media, ":where(.rsi-root-a) .rdg")).toMatchObject({ fontStyle: "italic" })
+  })
+
+  test("Merges global styles whose selectors both mean the importer's root", () => {
+    const system = createRsiSystem("rsi-root-a", { globalCss: { body: { outline: "1px solid red" } } })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, unknown>
+    expect(root).toMatchObject({ outline: "1px solid red" })
+    expect(Object.keys(root).length).toBeGreaterThan(1)
+  })
+
   test("Ignores slots in overrides of existing slot recipes", () => {
     const system = createRsiSystem("rsi-root-a", {
       theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },

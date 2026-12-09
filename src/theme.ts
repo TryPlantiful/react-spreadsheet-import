@@ -14,11 +14,34 @@ import { getDropZoneBorder } from "./steps/UploadStep/utils/getDropZoneBorder"
 // element with this class, plus a class of its own per importer instance (see createRsiSystem).
 export const rsiRootClassName = "rsi-root"
 
+// Splits a selector list at its top-level commas, leaving those inside quotes, brackets and parentheses
+const splitSelectorList = (selector: string) => {
+  const parts: string[] = []
+  let depth = 0
+  let quote = ""
+  let start = 0
+  for (let index = 0; index < selector.length; index++) {
+    const char = selector[index]
+    if (quote) {
+      if (char === "\\") index++
+      else if (char === quote) quote = ""
+    } else if (char === '"' || char === "'") quote = char
+    else if (char === "(" || char === "[") depth++
+    else if (char === ")" || char === "]") depth--
+    else if (char === "," && depth === 0) {
+      parts.push(selector.slice(start, index))
+      start = index + 1
+    }
+  }
+  parts.push(selector.slice(start))
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
 // Scopes a global selector to the importer's root. html, body and :root mean the root itself.
 const scopeSelector = (scope: string, selector: string) =>
-  selector
-    .split(",")
-    .map((part) => part.trim())
+  splitSelectorList(selector)
+    // At the top level, and directly inside an at-rule there, & stands for no parent
+    .map((part) => part.replace(/^&\s*/, ""))
     .map((part) => {
       if (part === "html" || part === "body" || part === ":root") return scope
       if (part === "*") return `${scope}, ${scope} *`
@@ -26,10 +49,32 @@ const scopeSelector = (scope: string, selector: string) =>
     })
     .join(", ")
 
-const scopeGlobalCss = (globalCss: SystemConfig["globalCss"], scope: string) =>
-  Object.fromEntries(
-    Object.entries(globalCss ?? {}).map(([selector, styles]) => [scopeSelector(scope, selector), styles]),
+type StyleObject = Record<string, unknown>
+const isStyleObject = (value: unknown): value is StyleObject =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject =>
+  Object.entries(source).reduce(
+    (merged, [key, value]) => ({
+      ...merged,
+      [key]: isStyleObject(merged[key]) && isStyleObject(value) ? mergeStyles(merged[key], value) : value,
+    }),
+    target,
   )
+
+// At-rules whose blocks hold style rules; their selectors are scoped and the at-rule itself is kept
+const groupingAtRule = /^@(media|supports|container|layer|document)\b/
+
+const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject =>
+  Object.entries(globalCss ?? {}).reduce<StyleObject>((scoped, [selector, styles]) => {
+    if (!isStyleObject(styles)) return { ...scoped, [selector]: styles }
+    const grouping = groupingAtRule.test(selector)
+    const key = grouping || selector.startsWith("@") ? selector : scopeSelector(scope, selector)
+    const value = grouping ? scopeGlobalCss(styles, scope) : styles
+    // Selectors such as html and body both become the root: merge their declarations rather than replace them
+    const existing = scoped[key]
+    return { ...scoped, [key]: isStyleObject(existing) ? mergeStyles(existing, value) : value }
+  }, {})
 
 // Chakra's default config, without its global styles: createRsiSystem scopes those to the importer's root
 const { globalCss: chakraGlobalCss = {}, ...chakraBaseConfig } = defaultConfig
@@ -667,7 +712,7 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
   })
   return createSystem(chakraBaseConfig, {
     theme: merged.theme,
-    globalCss: scopeGlobalCss(merged.globalCss, scope),
+    globalCss: scopeGlobalCss(merged.globalCss, scope) as SystemConfig["globalCss"],
     cssVarsRoot: root,
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles

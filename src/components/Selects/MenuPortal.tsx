@@ -23,7 +23,14 @@ const MenuPortal = (props: MenuPortalProps) => {
   const [wrapperElement, setWrapperElement] = useState<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
-    let element = document.getElementById(SELECT_DROPDOWN_ID)
+    // Look inside this importer's own dialog first, so that with several importers open each menu stays in its own
+    const ownRoot = rootClassName
+      .split(" ")
+      .map((className) => `.${className}`)
+      .join("")
+    let element =
+      document.querySelector<HTMLElement>(`${ownRoot} #${SELECT_DROPDOWN_ID}`) ??
+      document.getElementById(SELECT_DROPDOWN_ID)
     let systemCreated = false
     if (!element) {
       systemCreated = true
@@ -38,7 +45,7 @@ const MenuPortal = (props: MenuPortalProps) => {
         element.parentNode.removeChild(element)
       }
     }
-  }, [])
+  }, [rootClassName])
 
   // wrapperElement state will be null on very first render.
   if (wrapperElement === null) return null
