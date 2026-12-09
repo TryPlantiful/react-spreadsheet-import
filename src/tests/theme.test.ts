@@ -61,6 +61,28 @@ describe("createRsiSystem", () => {
     expect(Object.keys(root).length).toBeGreaterThan(1)
   })
 
+  test("Drops selectors that would reach the importer root's siblings", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        "& ~ *, .kept": { display: "none" },
+        "+ div": { display: "none" },
+        body: {
+          "& ~ *": { display: "none" },
+          "&:hover": { "& + *": { display: "none" } },
+          "& .inside ~ .sibling": { color: "blue" },
+        },
+      },
+    })
+    const css = system.getGlobalCss()
+    const nestedSelectors = (styles: Record<string, unknown>): string[] =>
+      Object.entries(styles).flatMap(([key, value]) =>
+        typeof value === "object" && value !== null ? [key, ...nestedSelectors(value as Record<string, unknown>)] : [],
+      )
+    nestedSelectors(css).forEach((selector) => expect(selector).not.toMatch(/(^|&|\))\s*[~+]/))
+    expect(rule(css, ":where(.rsi-root-a) .kept")).toMatchObject({ display: "none" })
+    expect(rule(css, ":where(.rsi-root-a)")).toMatchObject({ "& .inside ~ .sibling": { color: "blue" } })
+  })
+
   test("Ignores slots in overrides of existing slot recipes", () => {
     const system = createRsiSystem("rsi-root-a", {
       theme: { slotRecipes: { rsiModal: { slots: ["header"], base: { header: { bg: "yellow" } } } } },

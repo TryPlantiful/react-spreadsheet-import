@@ -221,7 +221,7 @@ With `showOnlyMappedColumnsInReview`, the review grid includes every confirmed m
 
 ### Customising styles (colors, fonts)
 
-The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` takes the `theme` and `globalCss` parts of a Chakra UI [system config](https://chakra-ui.com/docs/theming/customization/overview) and deep-merges them into the importer's [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts), so you only pass what you want to change. It applies to the importer only, not to the rest of your app: `globalCss` selectors are scoped to the importer.
+The importer is styled with [Chakra UI 3](https://chakra-ui.com). `customTheme` takes the `theme` and `globalCss` parts of a Chakra UI [system config](https://chakra-ui.com/docs/theming/customization/overview) and deep-merges them into the importer's [default theme](https://github.com/UgnisSoftware/react-spreadsheet-import/blob/master/src/theme.ts), so you only pass what you want to change. It applies to the importer only, not to the rest of your app: `globalCss` selectors are scoped to the importer, and selectors that would reach outside it, such as `& ~ *` on the importer's root, are dropped.
 
 ```jsx
 <ReactSpreadsheetImport

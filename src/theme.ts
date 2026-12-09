@@ -37,21 +37,43 @@ const splitSelectorList = (selector: string) => {
   return parts.map((part) => part.trim()).filter(Boolean)
 }
 
-// Scopes a global selector to the importer's root. html, body and :root mean the root itself.
-const scopeSelector = (scope: string, selector: string) =>
-  splitSelectorList(selector)
-    // At the top level, and directly inside an at-rule there, & stands for no parent
-    .map((part) => part.replace(/^&\s*/, ""))
-    .map((part) => {
-      if (part === "html" || part === "body" || part === ":root") return scope
-      if (part === "*") return `${scope}, ${scope} *`
-      return `${scope} ${part}`
-    })
-    .join(", ")
+// Selector text outside parentheses and brackets, so combinator checks ignore :not(…), [attr~=…] and the like
+const outsideGroups = (part: string) => part.replace(/\([^()]*\)|\[[^\]]*\]/g, "")
+// A sibling combinator applied to & (or leading the selector) reaches the parent's siblings
+const reachesSiblings = (part: string) => /(^|&)\s*[~+]/.test(outsideGroups(part))
+// & with nothing but simple selectors after it, as in &:hover or .dark &, still selects the parent itself
+const selectsParent = (part: string) => /&[^\s>~+&]*$/.test(outsideGroups(part))
 
 type StyleObject = Record<string, unknown>
 const isStyleObject = (value: unknown): value is StyleObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)
+
+// At-rules whose blocks hold style rules; their selectors are scoped and the at-rule itself is kept
+const groupingAtRule = /^@(media|supports|container|layer|document)\b/
+
+// Drops nested selectors that would reach the siblings of an element that is the importer's root, at any depth
+const confineToRoot = (styles: StyleObject): StyleObject =>
+  Object.entries(styles).reduce<StyleObject>((confined, [selector, value]) => {
+    if (!isStyleObject(value)) return { ...confined, [selector]: value }
+    if (groupingAtRule.test(selector)) return { ...confined, [selector]: confineToRoot(value) }
+    if (selector.startsWith("@")) return { ...confined, [selector]: value }
+    const parts = splitSelectorList(selector).filter((part) => !reachesSiblings(part))
+    if (parts.length === 0) return confined
+    return { ...confined, [parts.join(", ")]: parts.some(selectsParent) ? confineToRoot(value) : value }
+  }, {})
+
+// Scopes a global selector to the importer's root. html, body, :root and a bare & mean the root itself.
+// Parts that would reach the root's siblings are dropped, so a theme cannot style the page around the importer.
+const scopeSelectorParts = (scope: string, selector: string) =>
+  splitSelectorList(selector)
+    .filter((part) => !reachesSiblings(part))
+    // At the top level, and directly inside an at-rule there, & stands for no parent
+    .map((part) => part.replace(/^&\s*/, ""))
+    .flatMap((part) => {
+      if (part === "" || part === "html" || part === "body" || part === ":root") return [scope]
+      if (part === "*") return [scope, `${scope} *`]
+      return [`${scope} ${part}`]
+    })
 
 const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject =>
   Object.entries(source).reduce(
@@ -62,15 +84,19 @@ const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject =>
     target,
   )
 
-// At-rules whose blocks hold style rules; their selectors are scoped and the at-rule itself is kept
-const groupingAtRule = /^@(media|supports|container|layer|document)\b/
-
 const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject =>
   Object.entries(globalCss ?? {}).reduce<StyleObject>((scoped, [selector, styles]) => {
     if (!isStyleObject(styles)) return { ...scoped, [selector]: styles }
-    const grouping = groupingAtRule.test(selector)
-    const key = grouping || selector.startsWith("@") ? selector : scopeSelector(scope, selector)
-    const value = grouping ? scopeGlobalCss(styles, scope) : styles
+    let key = selector
+    let value = styles
+    if (groupingAtRule.test(selector)) value = scopeGlobalCss(styles, scope)
+    else if (!selector.startsWith("@")) {
+      const parts = scopeSelectorParts(scope, selector)
+      if (parts.length === 0) return scoped
+      key = parts.join(", ")
+      // Nested selectors under the root itself must not reach its siblings either
+      if (parts.includes(scope)) value = confineToRoot(styles)
+    }
     // Selectors such as html and body both become the root: merge their declarations rather than replace them
     const existing = scoped[key]
     return { ...scoped, [key]: isStyleObject(existing) ? mergeStyles(existing, value) : value }
