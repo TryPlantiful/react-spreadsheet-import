@@ -33,10 +33,16 @@ const { existsSync } = require("node:fs")
 const path = require("node:path")
 const manifestPath = require.resolve("react-spreadsheet-import/package.json")
 const { module: esmEntry } = require(manifestPath)
+const { createElement } = require("react")
+const { renderToString } = require("react-dom/server")
 const { ReactSpreadsheetImport } = require("react-spreadsheet-import")
+const { Table } = require("react-spreadsheet-import/dist-commonjs/components/Table.js")
 
 assert.equal(typeof ReactSpreadsheetImport, "function")
 assert.ok(existsSync(path.join(path.dirname(manifestPath), esmEntry)))
+// Rendering the CommonJS Table fails unless react-data-grid's default export resolves to the component
+// (Rollup's "compat" interop in rollup.config.mjs)
+assert.match(renderToString(createElement(Table, { columns: [], rows: [] })), /role="grid"/)
 JS
 
 cat > package-smoke.ts <<'TS'
