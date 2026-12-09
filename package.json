@@ -3,8 +3,15 @@
   "version": "4.7.1",
   "description": "React spreadsheet import for xlsx and csv files with column matching and validation",
   "engines": {
-    "node": ">=26.14.0 <27.0.0",
+    "node": ">=24.0.0",
     "pnpm": ">=12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.14.0 <27.0.0",
+      "onFail": "error"
+    }
   },
   "packageManager": "pnpm@12.4.1",
   "main": "./dist-commonjs/index.js",
