@@ -1,4 +1,4 @@
-import type XLSX from "xlsx-ugnis"
+import type XLSX from "@e965/xlsx"
 import { Box, Dialog, Heading, Text } from "@chakra-ui/react"
 import { DropZone } from "./components/DropZone"
 import { useRsi } from "../../hooks/useRsi"

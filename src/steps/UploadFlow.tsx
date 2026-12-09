@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react"
 import { Progress } from "@chakra-ui/react"
-import type XLSX from "xlsx-ugnis"
+import type XLSX from "@e965/xlsx"
 import { UploadStep } from "./UploadStep/UploadStep"
 import { SelectHeaderStep } from "./SelectHeaderStep/SelectHeaderStep"
 import { SelectSheetStep } from "./SelectSheetStep/SelectSheetStep"

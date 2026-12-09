@@ -1,12 +1,13 @@
 import { Box, Button, Text } from "@chakra-ui/react"
 import { type FileError, useDropzone } from "react-dropzone"
-import * as XLSX from "xlsx-ugnis"
+import * as XLSX from "@e965/xlsx"
 import { useState } from "react"
 import { useRsi } from "../../../hooks/useRsi"
 import { readFileAsync } from "../utils/readFilesAsync"
 import { useRsiStyles } from "../../../hooks/useRsiStyles"
 import { useToast } from "../../../components/Toaster"
 import type { Translations } from "../../../translationsRSIProps"
+import { keepCsvErrorsAsText } from "../../../utils/keepCsvErrorsAsText"
 
 // 1048576 -> "1 MB", 1536 -> "1.5 KB"
 const formatFileSize = (bytes: number) => {
@@ -71,6 +72,7 @@ export const DropZone = ({ onContinue, isLoading }: DropZoneProps) => {
         dense: true,
         codepage: 65001,
       })
+      if (file.type === "text/csv" || /\.csv$/i.test(file.name)) keepCsvErrorsAsText(workbook)
       setLoading(false)
       onContinue(workbook, file)
     },
