@@ -14,7 +14,12 @@ import { getDropZoneBorder } from "./steps/UploadStep/utils/getDropZoneBorder"
 // element with this class, plus a class of its own per importer instance (see createRsiSystem).
 export const rsiRootClassName = "rsi-root"
 
-// Splits a selector list at its top-level commas, leaving those inside quotes, brackets and parentheses
+// CSS whitespace: space, tab, line feed, form feed and carriage return only (not U+00A0, which can be part of a name)
+const ws = "[ \\t\\n\\f\\r]"
+const trimCss = (text: string) => text.replace(new RegExp(`^${ws}+|${ws}+$`, "g"), "")
+
+// Splits a selector list at its top-level commas, leaving escaped commas and those inside quotes, brackets and
+// parentheses
 const splitSelectorList = (selector: string) => {
   const parts: string[] = []
   let depth = 0
@@ -22,9 +27,9 @@ const splitSelectorList = (selector: string) => {
   let start = 0
   for (let index = 0; index < selector.length; index++) {
     const char = selector[index]
-    if (quote) {
-      if (char === "\\") index++
-      else if (char === quote) quote = ""
+    if (char === "\\") index++
+    else if (quote) {
+      if (char === quote) quote = ""
     } else if (char === '"' || char === "'") quote = char
     else if (char === "(" || char === "[") depth++
     else if (char === ")" || char === "]") depth--
@@ -34,33 +39,59 @@ const splitSelectorList = (selector: string) => {
     }
   }
   parts.push(selector.slice(start))
-  return parts.map((part) => part.trim()).filter(Boolean)
+  return parts.map(trimCss).filter(Boolean)
 }
 
 // Selector text outside parentheses and brackets, so combinator checks ignore :not(…), [attr~=…] and the like
-const outsideGroups = (part: string) => part.replace(/\([^()]*\)|\[[^\]]*\]/g, "")
-// A sibling combinator applied to & (or leading the selector) reaches the parent's siblings
-const reachesSiblings = (part: string) => /(^|&)\s*[~+]/.test(outsideGroups(part))
+const outsideGroups = (part: string) => part.replace(/\\.|\([^()]*\)|\[[^\]]*\]/g, "")
+// A sibling combinator after the compound selector holding & (as in & ~ *, &:hover + .x) or leading the selector
+// reaches the parent's siblings. One after a descendant, as in & .row + .row, stays inside the parent.
+const siblingOfParent = new RegExp(`(^|&[^ \\t\\n\\f\\r>~+&]*)${ws}*[~+]`)
+const reachesSiblings = (part: string) => siblingOfParent.test(outsideGroups(part))
 // & with nothing but simple selectors after it, as in &:hover or .dark &, still selects the parent itself
-const selectsParent = (part: string) => /&[^\s>~+&]*$/.test(outsideGroups(part))
+const parentCompound = new RegExp(`&[^ \\t\\n\\f\\r>~+&]*$`)
+const selectsParent = (part: string) => parentCompound.test(outsideGroups(part))
 
 type StyleObject = Record<string, unknown>
 const isStyleObject = (value: unknown): value is StyleObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
+const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject => {
+  const merged = { ...target }
+  for (const [key, value] of Object.entries(source)) {
+    const existing = merged[key]
+    merged[key] = isStyleObject(existing) && isStyleObject(value) ? mergeStyles(existing, value) : value
+  }
+  return merged
+}
+
+// Adds a rule, merging its declarations into an earlier rule with the same selector rather than replacing it
+const addRule = (rules: StyleObject, selector: string, value: unknown) => {
+  const existing = rules[selector]
+  rules[selector] = isStyleObject(existing) && isStyleObject(value) ? mergeStyles(existing, value) : value
+}
+
 // At-rules whose blocks hold style rules; their selectors are scoped and the at-rule itself is kept
-const groupingAtRule = /^@(media|supports|container|layer|document)\b/
+const groupingAtRule = /^@(media|supports|container|layer|scope|starting-style|document)\b/
 
 // Drops nested selectors that would reach the siblings of an element that is the importer's root, at any depth
-const confineToRoot = (styles: StyleObject): StyleObject =>
-  Object.entries(styles).reduce<StyleObject>((confined, [selector, value]) => {
-    if (!isStyleObject(value)) return { ...confined, [selector]: value }
-    if (groupingAtRule.test(selector)) return { ...confined, [selector]: confineToRoot(value) }
-    if (selector.startsWith("@")) return { ...confined, [selector]: value }
-    const parts = splitSelectorList(selector).filter((part) => !reachesSiblings(part))
-    if (parts.length === 0) return confined
-    return { ...confined, [parts.join(", ")]: parts.some(selectsParent) ? confineToRoot(value) : value }
-  }, {})
+const confineToRoot = (styles: StyleObject): StyleObject => {
+  const confined: StyleObject = {}
+  for (const [selector, value] of Object.entries(styles)) {
+    if (!isStyleObject(value)) addRule(confined, selector, value)
+    else if (groupingAtRule.test(selector)) addRule(confined, selector, confineToRoot(value))
+    else if (selector.startsWith("@")) addRule(confined, selector, value)
+    else {
+      const parts = splitSelectorList(selector).filter((part) => !reachesSiblings(part))
+      // Branches that still select the root are checked again inside; the others select elements within it
+      const rootParts = parts.filter(selectsParent)
+      const innerParts = parts.filter((part) => !selectsParent(part))
+      if (rootParts.length > 0) addRule(confined, rootParts.join(", "), confineToRoot(value))
+      if (innerParts.length > 0) addRule(confined, innerParts.join(", "), value)
+    }
+  }
+  return confined
+}
 
 // Scopes a global selector to the importer's root. html, body, :root and a bare & mean the root itself.
 // Parts that would reach the root's siblings are dropped, so a theme cannot style the page around the importer.
@@ -68,39 +99,29 @@ const scopeSelectorParts = (scope: string, selector: string) =>
   splitSelectorList(selector)
     .filter((part) => !reachesSiblings(part))
     // At the top level, and directly inside an at-rule there, & stands for no parent
-    .map((part) => part.replace(/^&\s*/, ""))
+    .map((part) => part.replace(new RegExp(`^&${ws}*`), ""))
     .flatMap((part) => {
       if (part === "" || part === "html" || part === "body" || part === ":root") return [scope]
       if (part === "*") return [scope, `${scope} *`]
       return [`${scope} ${part}`]
     })
 
-const mergeStyles = (target: StyleObject, source: StyleObject): StyleObject =>
-  Object.entries(source).reduce(
-    (merged, [key, value]) => ({
-      ...merged,
-      [key]: isStyleObject(merged[key]) && isStyleObject(value) ? mergeStyles(merged[key], value) : value,
-    }),
-    target,
-  )
-
-const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject =>
-  Object.entries(globalCss ?? {}).reduce<StyleObject>((scoped, [selector, styles]) => {
-    if (!isStyleObject(styles)) return { ...scoped, [selector]: styles }
-    let key = selector
-    let value = styles
-    if (groupingAtRule.test(selector)) value = scopeGlobalCss(styles, scope)
-    else if (!selector.startsWith("@")) {
+const scopeGlobalCss = (globalCss: StyleObject | undefined, scope: string): StyleObject => {
+  const scoped: StyleObject = {}
+  for (const [selector, styles] of Object.entries(globalCss ?? {})) {
+    if (!isStyleObject(styles)) addRule(scoped, selector, styles)
+    else if (groupingAtRule.test(selector)) addRule(scoped, selector, scopeGlobalCss(styles, scope))
+    else if (selector.startsWith("@")) addRule(scoped, selector, styles)
+    else {
       const parts = scopeSelectorParts(scope, selector)
-      if (parts.length === 0) return scoped
-      key = parts.join(", ")
-      // Nested selectors under the root itself must not reach its siblings either
-      if (parts.includes(scope)) value = confineToRoot(styles)
+      if (parts.length === 0) continue
+      // Nested selectors under the root itself must not reach its siblings either. Selectors such as html and
+      // body both become the root, so addRule merges their declarations.
+      addRule(scoped, parts.join(", "), parts.includes(scope) ? confineToRoot(styles) : styles)
     }
-    // Selectors such as html and body both become the root: merge their declarations rather than replace them
-    const existing = scoped[key]
-    return { ...scoped, [key]: isStyleObject(existing) ? mergeStyles(existing, value) : value }
-  }, {})
+  }
+  return scoped
+}
 
 // Chakra's default config, without its global styles: createRsiSystem scopes those to the importer's root
 const { globalCss: chakraGlobalCss = {}, ...chakraBaseConfig } = defaultConfig
@@ -743,7 +764,13 @@ export const createRsiSystem = (rootClassName: string, customTheme?: CustomTheme
     preflight: { scope, level: "parent" },
     // Cascade layers would put these styles below react-data-grid's unlayered styles and any unlayered host styles
     disableLayers: true,
-    // Chakra emits light and dark token values at these selectors, by default :root and .dark. Anchor them to the root.
-    conditions: { light: `${root} &`, dark: `.dark ${root} &` },
+    // Chakra emits conditional token values at these selectors with & left empty, by default :root, .dark and
+    // [dir=rtl], which match the host page. Anchor them to the root; every root element carries the importer's dir.
+    conditions: {
+      light: `${root} &`,
+      dark: `.dark ${root} &`,
+      rtl: `${root}[dir=rtl] &`,
+      ltr: `${root}[dir=ltr] &`,
+    },
   })
 }

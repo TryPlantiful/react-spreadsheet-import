@@ -5,13 +5,21 @@ const selectorsOf = (css: Record<string, unknown>) =>
   Object.keys(css).map((selector) => selector.replace(/&/g, "").trim())
 const rule = (css: Record<string, unknown>, selector: string) =>
   Object.entries(css).find(([key]) => key.replace(/&/g, "").trim() === selector)?.[1]
+// The branches of a selector list, split at commas outside parentheses and brackets
+const branchesOf = (selector: string) => selector.split(/,(?![^()[\]]*[)\]])/).map((branch) => branch.trim())
+// Every branch of every selector must stay under the instance's root, so a :root or .dark fallback fails
+const expectAllBranchesScoped = (selectors: string[], root: string) =>
+  selectors.flatMap(branchesOf).forEach((branch) => expect(branch).toContain(root))
 
 describe("createRsiSystem", () => {
-  test("Emits light and dark token values only under the importer's root", () => {
-    const system = createRsiSystem("rsi-root-a")
+  test("Emits conditional token values only under the importer's root", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      theme: { semanticTokens: { colors: { fg: { muted: { value: { base: "gray", _rtl: "magenta" } } } } } },
+    })
     const selectors = selectorsOf(system.getTokenCss())
     expect(selectors.length).toBeGreaterThan(1)
-    selectors.forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+    expectAllBranchesScoped(selectors, ".rsi-root-a")
+    expect(rule(system.getTokenCss(), ".rsi-root-a[dir=rtl]")).toMatchObject({ "--chakra-colors-fg-muted": "magenta" })
   })
 
   test("Gives each importer instance its own token scope", () => {
@@ -30,11 +38,12 @@ describe("createRsiSystem", () => {
       globalCss: { body: { outline: "1px solid red" }, ".rdg": { fontStyle: "italic" } },
     } as CustomTheme
     const system = createRsiSystem("rsi-root-a", customTheme)
-    selectorsOf(system.getTokenCss()).forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+    expectAllBranchesScoped(selectorsOf(system.getTokenCss()), ".rsi-root-a")
     const globalSelectors = [...selectorsOf(system.getGlobalCss()), ...selectorsOf(system.getPreflightCss())]
-    globalSelectors
-      .filter((selector) => !selector.startsWith("@keyframes"))
-      .forEach((selector) => expect(selector).toContain(".rsi-root-a"))
+    expectAllBranchesScoped(
+      globalSelectors.filter((selector) => !selector.startsWith("@keyframes")),
+      ".rsi-root-a",
+    )
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a)")).toMatchObject({ outline: "1px solid red" })
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .rdg")).toMatchObject({ fontStyle: "italic" })
   })
@@ -44,6 +53,22 @@ describe("createRsiSystem", () => {
     expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) :is(.x, .y), :where(.rsi-root-a) .z")).toMatchObject({
       fontStyle: "italic",
     })
+  })
+
+  test("Keeps escaped commas and non-CSS whitespace in selectors", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { ".amount\\,due": { fontStyle: "italic" }, "\u00a0.tag": { color: "red" } },
+    })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) .amount\\,due")).toMatchObject({ fontStyle: "italic" })
+    expect(rule(system.getGlobalCss(), ":where(.rsi-root-a) \u00a0.tag")).toMatchObject({ color: "red" })
+  })
+
+  test("Scopes the rules inside @scope blocks", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: { "@scope (.host)": { "& .target": { display: "none" } } },
+    })
+    const block = rule(system.getGlobalCss(), "@scope (.host)") as Record<string, unknown>
+    expect(rule(block, ":where(.rsi-root-a) .target")).toMatchObject({ display: "none" })
   })
 
   test("Keeps at-rules and scopes the selectors inside them", () => {
@@ -69,6 +94,7 @@ describe("createRsiSystem", () => {
         body: {
           "& ~ *": { display: "none" },
           "&:hover": { "& + *": { display: "none" } },
+          "&:hover + .host-banner": { display: "none" },
           "& .inside ~ .sibling": { color: "blue" },
         },
       },
@@ -81,6 +107,22 @@ describe("createRsiSystem", () => {
     nestedSelectors(css).forEach((selector) => expect(selector).not.toMatch(/(^|&|\))\s*[~+]/))
     expect(rule(css, ":where(.rsi-root-a) .kept")).toMatchObject({ display: "none" })
     expect(rule(css, ":where(.rsi-root-a)")).toMatchObject({ "& .inside ~ .sibling": { color: "blue" } })
+  })
+
+  test("Keeps safe nested rules when filtering a selector list", () => {
+    const system = createRsiSystem("rsi-root-a", {
+      globalCss: {
+        body: {
+          "& ~ *, &:hover": { color: "red" },
+          "&:hover": { outline: "1px solid red" },
+          "&:focus-within, & .row": { "& + .row": { color: "green" } },
+        },
+      },
+    })
+    const root = rule(system.getGlobalCss(), ":where(.rsi-root-a)") as Record<string, Record<string, unknown>>
+    expect(root["&:hover"]).toEqual({ color: "red", outline: "1px solid red" })
+    expect(root["& .row"]).toEqual({ "& + .row": { color: "green" } })
+    expect(root["&:focus-within"]?.["& + .row"]).toBeUndefined()
   })
 
   test("Ignores slots in overrides of existing slot recipes", () => {
