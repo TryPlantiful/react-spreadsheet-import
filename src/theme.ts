@@ -391,6 +391,7 @@ export const themeOverrides = {
         borderTop: "1px solid var(--rdg-border-color)",
         blockSize: "100%",
         flex: "1",
+        fontVariantNumeric: "normal",
 
         // we have to use vars here because chakra does not autotransform unknown props
         "--rdg-row-height": "35px",
@@ -400,7 +401,7 @@ export const themeOverrides = {
         "--rdg-row-hover-background-color": "var(--chakra-colors-background)",
         "--rdg-selection-color": "var(--chakra-colors-blue-400)",
         "--rdg-row-selected-background-color": "var(--chakra-colors-rsi-50)",
-        "--row-selected-hover-background-color": "var(--chakra-colors-rsi-100)",
+        "--rdg-row-selected-hover-background-color": "var(--chakra-colors-rsi-100)",
         "--rdg-error-cell-background-color": "var(--chakra-colors-red-50)",
         "--rdg-warning-cell-background-color": "var(--chakra-colors-orange-50)",
         "--rdg-info-cell-background-color": "var(--chakra-colors-blue-50)",
@@ -422,24 +423,26 @@ export const themeOverrides = {
           borderTopRightRadius: "lg",
         },
       },
-      ".rdg-row:last-child .rdg-cell:first-of-type": {
+      // the grid renders helper elements after its rows, so match the row that no other row follows
+      ".rdg-row:not(:has(~ .rdg-row)) .rdg-cell:first-of-type": {
         borderBottomLeftRadius: "lg",
       },
-      ".rdg-row:last-child .rdg-cell:last-child": {
+      ".rdg-row:not(:has(~ .rdg-row)) .rdg-cell:last-child": {
         borderBottomRightRadius: "lg",
       },
       ".rdg[dir='rtl']": {
-        ".rdg-row:last-child .rdg-cell:first-of-type": {
+        ".rdg-row:not(:has(~ .rdg-row)) .rdg-cell:first-of-type": {
           borderBottomRightRadius: "lg",
           borderBottomLeftRadius: "none",
         },
-        ".rdg-row:last-child .rdg-cell:last-child": {
+        ".rdg-row:not(:has(~ .rdg-row)) .rdg-cell:last-child": {
           borderBottomLeftRadius: "lg",
           borderBottomRightRadius: "none",
         },
       },
       ".rdg-cell": {
         contain: "size layout style paint",
+        lineHeight: "var(--rdg-row-height)",
         borderRight: "none",
         borderInlineEnd: "none",
         borderBottom: "1px solid var(--rdg-border-color)",
