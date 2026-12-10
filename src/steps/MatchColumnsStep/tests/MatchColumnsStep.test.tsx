@@ -742,7 +742,7 @@ describe("Match Columns general tests", () => {
 
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }))
     await selectEvent.select(screen.getByLabelText(header[0]), "Name", {
       container: () => document.getElementById(SELECT_DROPDOWN_ID)!,
     })
