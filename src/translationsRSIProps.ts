@@ -44,6 +44,8 @@ export const translations = {
     duplicateColumnWarningTitle: "Another column unselected",
     duplicateColumnWarningDescription: "Columns cannot duplicate",
     noColumnsMatchedWarning: "Map at least one column to continue.",
+    incompleteSelectMappingWarning: (columns: string) =>
+      `Match all values or ignore these columns before continuing. ${columns}`,
   },
   validationStep: {
     title: "Validate data",

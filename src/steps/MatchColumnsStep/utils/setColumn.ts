@@ -10,8 +10,10 @@ export const setColumn = <T extends string>(
 ): Column<T> => {
   switch (field?.fieldType.type) {
     case "select":
-      const fieldOptions = field.fieldType.options
-      const uniqueData = uniqueEntries(data || [], oldColumn.index) as MatchedOptions<T>[]
+      const { options: fieldOptions, requireCompleteMapping } = field.fieldType
+      const uniqueData = uniqueEntries(data || [], oldColumn.index).filter(
+        ({ entry }) => !requireCompleteMapping || entry?.trim(),
+      ) as MatchedOptions<T>[]
       const matchedOptions = autoMapSelectValues
         ? uniqueData.map((record) => {
             const value = fieldOptions.find(

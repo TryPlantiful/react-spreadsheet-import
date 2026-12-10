@@ -88,6 +88,8 @@ export type Select = {
   type: "select"
   // Options displayed in Select component
   options: SelectOption[]
+  // Require every nonblank value to be mapped before review. Users can ignore the whole column.
+  requireCompleteMapping?: boolean
 }
 
 export type SelectOption = {

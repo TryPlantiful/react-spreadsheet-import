@@ -5,7 +5,7 @@ import { ReactSpreadsheetImport } from "../ReactSpreadsheetImport"
 import { SELECT_DROPDOWN_ID } from "../components/Selects/MenuPortal"
 import { StepType } from "../steps/UploadFlow"
 import { mockRsiValues } from "../stories/mockRsiValues"
-import type { Data } from "../types"
+import type { Data, RsiProps } from "../types"
 
 test("Close modal", async () => {
   let isOpen = true
@@ -85,6 +85,75 @@ test("keeps the full review grid when mapped-only review is disabled", async () 
   await userEvent.click(screen.getByRole("button", { name: "Next" }))
   expect(await screen.findByRole("columnheader", { name: "Email" })).toBeInTheDocument()
 })
+
+test.each(["map", "ignore", "allow"] as const)(
+  "handles an unmatched select value when asked to %s it",
+  async (action) => {
+    type StatusKey = "name" | "status"
+    type MatchHook = NonNullable<RsiProps<StatusKey>["matchColumnsStepHook"]>
+    const matchColumnsStepHook = vi.fn<MatchHook>(async (rows) => rows)
+    const fields = [
+      reviewFields[0],
+      {
+        label: "Status",
+        key: "status",
+        fieldType: {
+          type: "select",
+          options: [{ label: "Yes", value: "YES" }],
+          ...(action === "allow" ? {} : { requireCompleteMapping: true }),
+        },
+      },
+    ] as const
+    render(
+      <ReactSpreadsheetImport
+        {...mockRsiValues}
+        autoMapSelectValues
+        fields={fields}
+        matchColumnsStepHook={matchColumnsStepHook}
+        showOnlyMappedColumnsInReview
+        initialStepState={{
+          type: StepType.matchColumns,
+          headerValues: ["Name", "Status"],
+          data: [
+            ["Alex", "Yes"],
+            ["Lee", "Y"],
+            ["Jo", ""],
+            ["Sam", "  "],
+          ],
+        }}
+      />,
+    )
+
+    const next = screen.getByRole("button", { name: "Next" })
+    await userEvent.click(next)
+    if (action !== "allow") {
+      expect(await screen.findByRole("alert")).toHaveTextContent("Status")
+      expect(screen.queryByRole("heading", { name: "Validate data" })).not.toBeInTheDocument()
+      expect(matchColumnsStepHook).not.toHaveBeenCalled()
+
+      if (action === "map") {
+        await userEvent.click(screen.getByRole("button", { name: /^Match Status/ }))
+        await selectEvent.select(screen.getByLabelText("Y"), "Yes", {
+          container: () => document.getElementById(SELECT_DROPDOWN_ID)!,
+        })
+      } else {
+        await userEvent.click(screen.getAllByRole("button", { name: "Ignore column" })[1])
+      }
+      await userEvent.click(next)
+    }
+
+    expect(await screen.findByRole("columnheader", { name: "Name" })).toBeInTheDocument()
+    const [rows, , columns] = matchColumnsStepHook.mock.calls[0]
+    if (action === "ignore") {
+      expect(screen.queryByRole("columnheader", { name: "Status" })).not.toBeInTheDocument()
+      expect(columns.find((column) => column.header === "Status")).not.toHaveProperty("value")
+      expect(rows[0]).not.toHaveProperty("status")
+    } else {
+      expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument()
+      expect(rows.map((row) => row.status)).toEqual(["YES", action === "map" ? "YES" : undefined, undefined, undefined])
+    }
+  },
+)
 
 test("keeps the full grid when starting in mapped-only review without a confirmation", async () => {
   render(

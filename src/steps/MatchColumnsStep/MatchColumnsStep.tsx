@@ -86,7 +86,7 @@ export const MatchColumnsStep = <T extends string>({
       : emptyColumns
   })
   const [showUnmatchedFieldsAlert, setShowUnmatchedFieldsAlert] = useState(false)
-  const [showNoColumnsMatchedWarning, setShowNoColumnsMatchedWarning] = useState(false)
+  const [showMappingWarning, setShowMappingWarning] = useState(false)
   const isMissingColumnMapping = showOnlyMappedColumnsInReview && !columns.some((column) => "value" in column)
 
   const onChange = useCallback(
@@ -146,10 +146,15 @@ export const MatchColumnsStep = <T extends string>({
     [columns, setColumns],
   )
   const unmatchedRequiredFields = useMemo(() => findUnmatchedRequiredFields(fields, columns), [fields, columns])
+  const incompleteSelectColumns = columns.flatMap((column) => {
+    if (column.type !== ColumnType.matchedSelect) return []
+    const field = fields.find(({ key }) => key === column.value)
+    return field?.fieldType.type === "select" && field.fieldType.requireCompleteMapping ? [field.label] : []
+  })
 
   const handleNext = async () => {
     if (isMissingColumnMapping) {
-      setShowNoColumnsMatchedWarning(true)
+      setShowMappingWarning(true)
       return
     }
 
@@ -158,9 +163,23 @@ export const MatchColumnsStep = <T extends string>({
       return
     }
 
+    if (incompleteSelectColumns.length > 0) {
+      setShowMappingWarning(true)
+      return
+    }
+
     setIsLoading(true)
     await onContinue(normalizeTableData(columns, data, fields), data, columns)
     setIsLoading(false)
+  }
+
+  let warning
+  if (showMappingWarning) {
+    if (isMissingColumnMapping) {
+      warning = translations.matchColumnsStep.noColumnsMatchedWarning
+    } else if (incompleteSelectColumns.length > 0) {
+      warning = translations.matchColumnsStep.incompleteSelectMappingWarning(incompleteSelectColumns.join(", "))
+    }
   }
 
   return (
@@ -172,11 +191,7 @@ export const MatchColumnsStep = <T extends string>({
       />
       <ColumnGrid
         columns={columns}
-        warning={
-          isMissingColumnMapping && showNoColumnsMatchedWarning
-            ? translations.matchColumnsStep.noColumnsMatchedWarning
-            : undefined
-        }
+        warning={warning}
         onContinue={handleNext}
         onBack={onBack}
         isLoading={isLoading}

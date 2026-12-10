@@ -34,7 +34,7 @@ export const ColumnGrid = <T extends string>({
       <Dialog.Body css={modalStyles.body} flexDir="column" p={8} overflow="auto">
         <Heading css={styles.heading}>{translations.matchColumnsStep.title}</Heading>
         {warning && (
-          <Alert.Root status="warning" mb={4}>
+          <Alert.Root role="alert" status="warning" mb={4}>
             <Alert.Indicator />
             <Alert.Title>{warning}</Alert.Title>
           </Alert.Root>
