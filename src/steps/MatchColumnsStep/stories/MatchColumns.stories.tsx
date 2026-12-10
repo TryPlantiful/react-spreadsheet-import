@@ -31,3 +31,18 @@ export const Basic = () => (
     </ModalWrapper>
   </Providers>
 )
+
+// More fields than the select menu can show at once, so its options have to scroll
+const manyFields = Array.from({ length: 30 }, (_, index) => ({
+  label: `Field ${index + 1}`,
+  key: `field${index + 1}`,
+  fieldType: { type: "input" as const },
+}))
+
+export const ManyFields = () => (
+  <Providers theme={defaultTheme} rsiValues={{ ...mockRsiValues, fields: manyFields }}>
+    <ModalWrapper isOpen={true} onClose={() => {}}>
+      <MatchColumnsStep headerValues={mockData[0] as string[]} data={mockData.slice(1)} onContinue={() => {}} />
+    </ModalWrapper>
+  </Providers>
+)

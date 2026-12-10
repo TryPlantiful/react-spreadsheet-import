@@ -1,6 +1,6 @@
 import { Select } from "chakra-react-select"
 import type { SelectOption } from "../../types"
-import { closeMenuOnScroll, customComponents } from "./MenuPortal"
+import { customComponents, useCloseMenuOnScroll } from "./MenuPortal"
 import { matchColumnSelectStyles } from "./styles"
 
 interface Props {
@@ -11,16 +11,20 @@ interface Props {
   name?: string
 }
 
-export const MatchColumnSelect = ({ onChange, value, options, placeholder, name }: Props) => (
-  <Select<SelectOption, false>
-    value={value || null}
-    onChange={onChange}
-    placeholder={placeholder}
-    options={options}
-    chakraStyles={matchColumnSelectStyles}
-    menuPosition="fixed"
-    closeMenuOnScroll={closeMenuOnScroll}
-    components={customComponents}
-    aria-label={name}
-  />
-)
+export const MatchColumnSelect = ({ onChange, value, options, placeholder, name }: Props) => {
+  const { selectRef, closeMenuOnScroll } = useCloseMenuOnScroll()
+  return (
+    <Select<SelectOption, false>
+      ref={selectRef}
+      value={value || null}
+      onChange={onChange}
+      placeholder={placeholder}
+      options={options}
+      chakraStyles={matchColumnSelectStyles}
+      menuPosition="fixed"
+      closeMenuOnScroll={closeMenuOnScroll}
+      components={customComponents}
+      aria-label={name}
+    />
+  )
+}

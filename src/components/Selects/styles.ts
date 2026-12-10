@@ -5,6 +5,8 @@ const option: ChakraStylesConfig<SelectOption>["option"] = (provided, state) => 
   ...provided,
   color: "textColor",
   bg: state.isSelected || state.isFocused ? "highlight" : "background",
+  // The menu list is a flex column: with overflow hidden, options would otherwise shrink to fit it rather than scroll
+  flexShrink: 0,
   overflow: "hidden",
   textOverflow: "ellipsis",
   display: "block",
