@@ -13,7 +13,7 @@
       "onFail": "error"
     }
   },
-  "packageManager": "pnpm@12.27.0",
+  "packageManager": "pnpm@12.28.0",
   "main": "./dist-commonjs/index.js",
   "module": "./dist/index.js",
   "types": "./types/index.d.ts",
