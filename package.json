@@ -99,7 +99,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-select-event": "5.5.1",
-    "rollup": "4.70.0",
+    "rollup": "4.70.1",
     "storybook": "11.0.3",
     "typescript": "6.0.3",
     "typescript-7": "npm:typescript@7.0.2",
