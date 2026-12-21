@@ -73,7 +73,7 @@
   },
   "devDependencies": {
     "@eslint/compat": "2.1.1",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@storybook/addon-links": "11.0.3",
     "@storybook/react": "11.0.3",
     "@storybook/react-vite": "11.0.3",
